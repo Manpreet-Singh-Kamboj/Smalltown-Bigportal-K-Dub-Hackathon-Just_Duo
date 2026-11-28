@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { optional } from '../../config';
 import { applyChange } from '../../platform/changelog';
 import { getDb } from '../../platform/database';
-import { registerMeta, registerSitemap } from '../../platform/meta';
+import { escapeHtml, registerMeta, registerSitemap } from '../../platform/meta';
 import { requireResident, requireSignedIn } from '../../platform/http';
 import { managerRole } from '../businesses/access';
 import { boardPosts, boardReactions, boardReplies, boardReports, businesses, reviewQueue, users } from '../db/schema';
@@ -357,6 +357,23 @@ export async function boardRoutes(app: FastifyInstance) {
         datePublished: p.created,
         url,
       },
+      bodyHtml: `<main><article><h1>${escapeHtml(p.title)}</h1><p>${escapeHtml(p.body)}</p><p>Posted ${escapeHtml(p.created.slice(0, 10))}</p></article><p><a href="${escapeHtml(`${publicBase()}/board`)}">Back to the community board</a></p></main>`,
+    };
+  });
+
+  // The board page: the newest approved posts as plain HTML, so a crawler or AI assistant that runs
+  // no JavaScript can read them. No author names are included.
+  registerMeta('/board', async () => {
+    const rows = await db.select().from(boardPosts).where(and(eq(boardPosts.status, 'approved'), isNull(boardPosts.deletedAt))).orderBy(desc(boardPosts.createdAt)).limit(20);
+    const items = rows.map((r) => {
+      const p = r.data as PostRecord;
+      return `<li><h2><a href="${escapeHtml(`${publicBase()}/board/${r.id}`)}">${escapeHtml(p.title)}</a></h2><p>${escapeHtml(p.body.slice(0, 400))}</p><p>${escapeHtml(String(p.kind))}, ${escapeHtml(p.created.slice(0, 10))}</p></li>`;
+    });
+    return {
+      title: 'Community board | Fergie',
+      description: 'Notices from Fergie residents: lost and found, borrowing, events and local help. Every post is checked by an admin.',
+      canonicalUrl: `${publicBase()}/board`,
+      bodyHtml: `<main><h1>Fergie community board</h1><p>The newest ${rows.length} approved posts.</p><ul>${items.join('')}</ul></main>`,
     };
   });
 }

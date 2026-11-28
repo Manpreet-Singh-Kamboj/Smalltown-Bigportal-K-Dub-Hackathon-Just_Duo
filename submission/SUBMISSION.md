@@ -21,7 +21,7 @@ If judges can't reach it from this file, they can't judge it.
 
 ## What we built
 
-A portal for the fictional town of Fergie, for residents, visitors and the people who run local businesses. Residents find shops and services, read and post on the community board, and see what is on this weekend. Owners keep their own page up to date in five minutes a week. Our own module, Community Connections, lets farmers, makers and long-time neighbours open their doors (barn visits, canning lessons, stories) and offer to mentor younger people. Any other town can swap in its own `town.json` and data.
+A portal for the fictional town of Fergie, for residents, visitors and the people who run local businesses. Residents find shops and services, read and post on the community board, and see what is on this weekend. Owners keep their own page up to date in five minutes a week. It also works for machines and for paper: pages are readable by search engines and AI assistants, an MCP server lets people ask their own AI tools about the town, and shop windows and the corkboard get printable QR posters and flyers. Our own module, Community Connections, lets farmers, makers and long-time neighbours open their doors (barn visits, canning lessons, stories) and offer to mentor younger people. Any other town can swap in its own `town.json` and data.
 
 **Live URL:** <!-- Team: Required. Must work for the whole judging period. The video doesn't replace it. -->
 
@@ -65,7 +65,8 @@ python3 data/check_data.py  # data checks (0 flags)
 ```
 
 Switch modules with `ENABLED_MODULES` in `.env`: `*` for all, a comma list (for example `weekend-events,owner-weekly`), or an empty value for none.
-Deploying: a `Dockerfile` and `render.yaml` are included (one Node service; set the secrets in the host's dashboard). We have not deployed it from this repo yet.
+Deploying: a `Dockerfile` and `render.yaml` are included. It is one Node service that serves both the API and the built React app. Set the secrets in the host's dashboard, and set `PUBLIC_BASE_URL` to the live address (QR codes, the sitemap and structured data use it). In `npm run dev`, Vite forwards `/api`, `/mcp`, `/llms.txt`, `/robots.txt` and `/sitemap.xml` to the server on :3000.
+Tests: `npm test` runs 51 tests, including an architecture test (vendor packages only in `provider.ts`), module on/off checks, opening-hours logic, business structured data, and the bounty features (MCP tools are read-only and leak no owner details, QR codes only for our own pages, sitemap and robots).
 
 ---
 
@@ -167,7 +168,7 @@ The weekend-events and owner-weekly modules add no dataset of their own. They lo
 - **Gallery column count** cannot be chosen.
 - **Events:** a resident cannot edit or cancel an event they suggested after approval, and an admin edits events only through rollback or the database. Seed queue items of kind `event` and `creator_work` have no structured payload and can be rejected but not approved.
 - **Community Connections:** no age rule or background check on mentoring requests; introductions show only the request text, with no back-and-forth chat. Sessions are generated relative to the seed's "today" (20 Nov 2026).
-- **Untested paths:** the board's three-reports auto-hide was only code-reviewed because the seed replies could not reach it; the Dockerfile and `render.yaml` have not been run.
+- **Untested paths:** the board's three-reports auto-hide was only code-reviewed because the seed replies could not reach it; the Dockerfile and `render.yaml` were only run on Render for the first time on Saturday evening; check the live site once more before the deadline.
 - **Stretch modules not built:** The new neighbour, Word of mouth.
 - **Visitor versus resident is not asked at sign-up.** Anyone who signs up is a resident; "visitor" only means signed out. Nothing checks that a resident lives in town (out of scope per the requirements).
 - **Rolling back an unclaim** restores the page's "verified" status but not the person's owner link, so they would have to claim it again.
@@ -192,7 +193,7 @@ Cursor with an AI coding assistant wrote most of the code, under a rules file we
 
 | What | Source | License |
 |---|---|---|
-| React, React Router, Vite, Fastify, Drizzle ORM, zod, vitest, Supabase client | npm | MIT / Apache-2.0 |
+| React, React Router, Vite, Fastify, Drizzle ORM, zod, vitest, Supabase client, `qrcode` (QR images), `@modelcontextprotocol/sdk` (MCP server) | npm | MIT / Apache-2.0 |
 | Macondo, Plus Jakarta Sans, JetBrains Mono (self-hosted via `@fontsource`) | Fontsource | SIL Open Font License |
 | Five town photos (Ontario places, shown as stand-ins) | Wikimedia Commons, credited in `data/team/town_photos/photos.json` | CC0, CC BY-SA 2.0 and 4.0 |
 | Ten public-domain artworks (Makers page) | The Metropolitan Museum of Art Open Access | CC0 1.0 |
@@ -227,3 +228,10 @@ Cursor with an AI coding assistant wrote most of the code, under a rules file we
 - Approving a "request to remove" soft-deletes the listing; a rollback restores it.
 - Not built: erasing a person's details from old log snapshots.
 - Admin queue layout: a list with kind filters, search and counts on one side and the chosen item on the other. Deciding moves to the next item.
+
+## Readable by machines, usable on paper (decisions)
+- **Pages for crawlers and AI assistants.** The server writes each business page's facts (name, address, phone, opening hours) into the first HTML response and adds Schema.org JSON-LD, so a tool that runs no JavaScript still answers "who, where, when". The directory page lists every business the same way. `robots.txt`, `sitemap.xml` and `llms.txt` are generated from live data. Every link in them uses `PUBLIC_BASE_URL`, so it must be set to the live address.
+- **MCP server (`/mcp`).** Five lookups, all read-only: search businesses, one business, categories, what's on, community board. It calls our own public API with no login, so an AI tool sees what a signed-out visitor sees. It keeps no sessions. The `/ai` page explains it in plain words, lets anyone run each lookup in the browser, and gives the setup for Cursor and Claude Desktop. We tested it with direct calls and in the browser; testing it with a chat app needs the live address.
+- **QR codes, posters and flyers.** Created on our own server (no outside service) and only for our own page paths. Printed codes add `?src=qr`; a visit that starts from one counts as "qr" in the owner's weekly traffic, shown only as a group of 5 or more, and only when the visitor accepted the cookie banner. Flyers exist only for approved board posts.
+- **What we did not build for the bounties:** a phone or text line (the Corkboard bounty allows one of several bridges); a chatbot (the track says a chatbot alone is not enough).
+- **Risk:** a poster or flyer is a paper copy that outlives the post. The flyer says to take it down when it is no longer needed, but we cannot recall printed copies.
