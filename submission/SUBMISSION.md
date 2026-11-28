@@ -103,6 +103,14 @@ If judges can't reach it from this file, they can't judge it.
 
 <!-- Team: What did you choose, what did you give up, and why? Include build vs. use-existing choices. -->
 
+- **Stack:** React + Vite front end, Fastify back end, Supabase Postgres through Drizzle, Supabase Auth. One Node service serves the API and the built front end so the server can write Open Graph tags and JSON-LD into the HTML (crawlers do not run JavaScript).
+- **Adapter pattern:** every outside service (auth, storage, analytics, messaging, database) sits behind a small interface in `server/platform/`. Only one `provider.ts` per port imports a vendor SDK. A test (`server/src/architecture.test.ts`) fails if that rule is broken. Only one real provider exists per port; we have not tested a second.
+- **Removable modules:** each module is a folder in `modules/` with its own routes, pages, tables and migrations, and is switched on by `ENABLED_MODULES`. Core never imports a module; a test enforces it.
+- **Changelog and rollback:** every change to a business goes through `applyChange()`, which saves it and writes an append-only `change_log` row in one transaction. Admin rollback writes a new entry rather than deleting history.
+- **No payments:** we did not build paid tiers or any payment tracking. Every business is listed the same way and search results are alphabetical, so there is no paid placement.
+- **Seed users cannot sign in:** the seed has no passwords, so only the three demo accounts have real logins. The other 177 seed people exist as records that cannot sign in.
+- **Open hours:** "open now" is computed on the server in the town's time zone, including past-midnight hours, holiday exceptions and seasonal closures.
+
 ---
 
 ## What's not done

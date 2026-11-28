@@ -1,0 +1,106 @@
+import type { FastifyInstance } from 'fastify';
+import { and, asc, eq, ilike, isNull, sql } from 'drizzle-orm';
+import { z } from 'zod';
+import { getDb } from '../../platform/database';
+import { registerMeta } from '../../platform/meta';
+import { optional } from '../../config';
+import { businessRoles, businesses, categories, users } from '../db/schema';
+import { openStatus } from '../businesses/hours';
+import { businessJsonLd } from '../businesses/jsonld';
+import type { BusinessRecord } from '../businesses/store';
+
+const escapeLike = (s: string) => s.replace(/[\\%_]/g, (c) => `\\${c}`);
+const publicBase = () => optional('PUBLIC_BASE_URL', 'http://localhost:5173').replace(/\/$/, '');
+
+const listQuery = z.object({
+  q: z.string().trim().max(100).optional(),
+  category: z.string().max(50).optional(),
+  limit: z.coerce.number().int().min(1).max(60).default(24),
+  offset: z.coerce.number().int().min(0).default(0),
+});
+
+/** What the list view needs; the whole record is only sent for a single business. */
+function summary(b: BusinessRecord) {
+  const address = b.address as { street?: string; neighbourhood?: string } | undefined;
+  return {
+    id: b.id,
+    name: b.name,
+    category: b.category,
+    subcategory: b.subcategory ?? null,
+    description: b.description ?? null,
+    neighbourhood: address?.neighbourhood ?? null,
+    street: address?.street ?? null,
+    phone: (b.phone as string | null) ?? null,
+    claimStatus: b.claim?.status ?? 'unclaimed',
+    lastUpdated: (b.last_updated as string | null) ?? null,
+    now: openStatus(b as never),
+  };
+}
+
+export async function businessRoutes(app: FastifyInstance) {
+  const db = getDb();
+
+  app.get('/api/categories', async () => {
+    const rows = await db
+      .select({ id: categories.id, name: categories.name, count: sql<number>`count(${businesses.id})::int` })
+      .from(categories)
+      .leftJoin(businesses, and(eq(businesses.category, categories.id), isNull(businesses.deletedAt)))
+      .groupBy(categories.id, categories.name)
+      .orderBy(asc(categories.name));
+    return { categories: rows };
+  });
+
+  // Public: anyone can search and browse. Results are alphabetical, so no business is placed
+  // above another because of who it is or what it pays (there is no paid placement).
+  app.get('/api/businesses', async (req) => {
+    const { q, category, limit, offset } = listQuery.parse(req.query);
+    const terms = (q ?? '').toLowerCase().split(/\s+/).filter(Boolean).slice(0, 6);
+    const where = and(
+      isNull(businesses.deletedAt),
+      category ? eq(businesses.category, category) : undefined,
+      ...terms.map((t) => ilike(businesses.searchText, `%${escapeLike(t)}%`)),
+    );
+    const [rows, [{ total }]] = await Promise.all([
+      db.select({ data: businesses.data }).from(businesses).where(where).orderBy(asc(businesses.name)).limit(limit).offset(offset),
+      db.select({ total: sql<number>`count(*)::int` }).from(businesses).where(where),
+    ]);
+    return { total, businesses: rows.map((r) => summary(r.data as BusinessRecord)) };
+  });
+
+  app.get('/api/businesses/:id', async (req, reply) => {
+    const { id } = z.object({ id: z.string().max(100) }).parse(req.params);
+    const [row] = await db.select().from(businesses).where(and(eq(businesses.id, id), isNull(businesses.deletedAt)));
+    if (!row) return reply.code(404).send({ error: 'Business not found' });
+
+    const record = row.data as BusinessRecord;
+    // Internal ids stay on the server.
+    const { claim, ...rest } = record;
+
+    // Only people who chose to be listed (public = true) are shown, and only by display name.
+    const people = await db
+      .select({ name: users.displayName, role: businessRoles.role })
+      .from(businessRoles)
+      .innerJoin(users, eq(users.id, businessRoles.userId))
+      .where(and(eq(businessRoles.businessId, id), eq(businessRoles.public, true)));
+
+    return {
+      business: { ...rest, claimStatus: claim?.status ?? 'unclaimed' },
+      now: openStatus(record as never),
+      people,
+    };
+  });
+
+  // Link previews and structured data are written into the page by the server.
+  registerMeta('/business/:id', async ({ id }) => {
+    const [row] = await db.select().from(businesses).where(and(eq(businesses.id, id), isNull(businesses.deletedAt)));
+    if (!row) return null;
+    const b = row.data as BusinessRecord;
+    const address = b.address as { street?: string; town?: string } | undefined;
+    return {
+      title: `${b.name} | Fergie`,
+      description: [b.description, address?.street && `${address.street}, ${address.town}`].filter(Boolean).join(' '),
+      canonicalUrl: `${publicBase()}/business/${b.id}`,
+      jsonLd: businessJsonLd(b, publicBase()),
+    };
+  });
+}
