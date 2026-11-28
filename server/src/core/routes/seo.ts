@@ -72,7 +72,13 @@ export async function seoRoutes(app: FastifyInstance) {
         },
         { '@context': 'https://schema.org', '@type': 'City', name: t.name, description: t.summary, containedInPlace: { '@type': 'AdministrativeArea', name: t.province }, url: base() },
       ],
-      bodyHtml: `<main><h1>${escapeHtml(t.name)}, ${escapeHtml(t.province)}</h1><p>${escapeHtml(t.nickname)}</p><p>${escapeHtml(t.summary)}</p><p><a href="${escapeHtml(base())}/directory">Shops and services</a> · <a href="${escapeHtml(base())}/board">Community board</a></p></main>`,
+      bodyHtml: `<main><h1>${escapeHtml(t.name)}, ${escapeHtml(t.province)}</h1><p>${escapeHtml(t.nickname)}</p><p>${escapeHtml(t.summary)}</p><h2>Where to look</h2><ul>${[
+        ['Shops and services (every business, with address and phone)', '/directory'],
+        ['Community board (the newest approved posts, in plain text)', '/board'],
+        ['Things to do (events this weekend and coming up)', '/events'],
+        ['Use Fergie with your own AI tools', '/ai'],
+        ['Guide for AI assistants', '/llms.txt'],
+      ].map(([label, path]) => `<li><a href="${escapeHtml(base() + path)}">${escapeHtml(label)}</a>: ${escapeHtml(base() + path)}</li>`).join('')}</ul></main>`,
     };
   });
 }
