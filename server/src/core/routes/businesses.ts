@@ -104,6 +104,11 @@ export async function businessRoutes(app: FastifyInstance) {
     const record = row.data as BusinessRecord;
     // Internal ids stay on the server.
     const { claim, ...rest } = record;
+    // Visitors only get flyers that are running today; the people who run the page get all of them.
+    if (Array.isArray(rest.flyers) && !(await managerRole(req.user, id))) {
+      const today = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Toronto' });
+      rest.flyers = (rest.flyers as { starts?: string | null; ends?: string | null }[]).filter((f) => (!f.starts || f.starts <= today) && (!f.ends || f.ends >= today));
+    }
 
     // Only people who chose to be listed (public = true) are shown, and only by display name.
     const people = await db

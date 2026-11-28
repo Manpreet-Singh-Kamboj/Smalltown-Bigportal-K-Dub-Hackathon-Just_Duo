@@ -11,6 +11,7 @@ import { Admin } from './core/Admin';
 import { ProfilePage } from './core/Profile';
 import { BoardFlyer, BusinessPoster } from './core/Print';
 import { AiHelp } from './core/AiHelp';
+import { FlyerPrint } from './core/Flyers';
 import { Board, BoardNew, BoardPost, MembersOnly } from './core/Board';
 
 export function App() {
@@ -76,6 +77,7 @@ export function App() {
           <Route path="/board/new" element={<MembersOnly><BoardNew /></MembersOnly>} />
           <Route path="/board/:id" element={<BoardPost />} />
           <Route path="/board/:id/flyer" element={<BoardFlyer />} />
+          <Route path="/business/:id/flyers/:flyerId/print" element={<FlyerPrint />} />
           <Route path="/business/:id/poster" element={<BusinessPoster />} />
           {modules.flatMap((m) => m.routes).map((r) => (
             <Route key={r.path} path={r.path} element={r.element} />

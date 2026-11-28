@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { api, apiUpload, ApiError, Slot } from '@web-platform';
 import { LogoPlate } from './components';
+import { FlyerEditor } from './Flyers';
 import type { BusinessDetail } from './types';
 
 /** Logo and photo tools. Only shown to a verified owner or an admin; the server checks again. */
@@ -130,6 +131,8 @@ export function ManageBusiness({ business: b, as, takedownRequested, onChanged }
       )}
 
       <p role="status" aria-live="polite">{message}</p>
+
+      <FlyerEditor business={b} onChanged={onChanged} />
 
       <section aria-labelledby="poster-h">
         <h3 id="poster-h">Window poster</h3>

@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { api, ApiError, Slot, track } from '@web-platform';
 import { BusinessCommunity } from './Community';
 import { DoorSign, LogoPlate, categoryLook, prettyDate, prettyPlace } from './components';
+import { DealsDialog, FlyerFirst } from './Flyers';
 import { ManageBusiness } from './ManageBusiness';
 import { PublicActions } from './PublicActions';
 import type { BusinessDetail, OpenStatus } from './types';
@@ -126,6 +127,8 @@ export function BusinessPage() {
           <p className="source">{sourceNote(b, 'description') ?? sourceNote(b, 'name')}</p>
         </section>
       )}
+
+      <FlyerFirst business={b} onOpen={() => out('deals')} />
 
       {b.owner_content?.text && (
         <section aria-labelledby="owner-heading" className="owner-note">

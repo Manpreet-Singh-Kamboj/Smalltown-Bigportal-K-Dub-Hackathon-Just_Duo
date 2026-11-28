@@ -11,6 +11,22 @@ import { applyFields, editSchema, flatten, SOURCE_LABELS } from '../businesses/e
 import { businessRoles, businesses, reviewQueue } from '../db/schema';
 
 const MAX_GALLERY = 12;
+const MAX_FLYERS = 6;
+
+const flyerDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Use a date like 2026-12-01').nullable();
+export const flyerBody = z
+  .object({
+    template: z.enum(['menu', 'offer', 'notice']),
+    theme: z.enum(['green', 'gold', 'plum', 'river', 'brick']),
+    title: z.string().trim().min(1, 'Give the flyer a title').max(60),
+    subtitle: z.string().trim().max(120),
+    items: z.array(z.object({ name: z.string().trim().min(1).max(60), note: z.string().trim().max(60) })).max(12),
+    footer: z.string().trim().max(160),
+    starts: flyerDate,
+    ends: flyerDate,
+  })
+  .strict()
+  .refine((f) => !f.starts || !f.ends || f.starts <= f.ends, { message: 'The end date must be on or after the start date' });
 const idParam = z.object({ id: z.string().max(100) });
 
 interface GalleryImage {
@@ -327,6 +343,36 @@ export async function ownerRoutes(app: FastifyInstance) {
       const rest = gallery(b).filter((g) => !order.includes(g.id));
       return { ...b, gallery: [...sorted, ...rest], ...stamp(b, 'gallery') };
     });
+    return { ok: true };
+  });
+
+  // Flyers: a menu, offer or notice the owner builds from a template. Shown to visitors under "See deals".
+  // Stored on the business record, so every change goes through the changelog like any other page edit.
+  const flyers = (b: Record<string, unknown>) => ((b.flyers as { id: string }[] | undefined) ?? []).slice();
+
+  app.post('/api/businesses/:id/flyers', { preHandler: requireSignedIn }, async (req) => {
+    const flyer = flyerBody.parse(req.body);
+    const newId = `fl_${randomUUID().slice(0, 8)}`;
+    await manage(req, 'Flyer added', (b) => {
+      if (flyers(b).length >= MAX_FLYERS) throw Object.assign(new Error(`A page can have up to ${MAX_FLYERS} flyers. Remove one first.`), { statusCode: 400 });
+      return { ...b, flyers: [...flyers(b), { id: newId, ...flyer }], ...stamp(b, 'flyers') };
+    });
+    return { ok: true, id: newId };
+  });
+
+  app.put('/api/businesses/:id/flyers/:flyerId', { preHandler: requireSignedIn }, async (req) => {
+    const { flyerId } = z.object({ flyerId: z.string().max(50) }).parse(req.params);
+    const flyer = flyerBody.parse(req.body);
+    await manage(req, 'Flyer edited', (b) => {
+      if (!flyers(b).some((f) => f.id === flyerId)) throw Object.assign(new Error('Flyer not found'), { statusCode: 404 });
+      return { ...b, flyers: flyers(b).map((f) => (f.id === flyerId ? { id: flyerId, ...flyer } : f)), ...stamp(b, 'flyers') };
+    });
+    return { ok: true };
+  });
+
+  app.delete('/api/businesses/:id/flyers/:flyerId', { preHandler: requireSignedIn }, async (req) => {
+    const { flyerId } = z.object({ flyerId: z.string().max(50) }).parse(req.params);
+    await manage(req, 'Flyer removed', (b) => ({ ...b, flyers: flyers(b).filter((f) => f.id !== flyerId), ...stamp(b, 'flyers') }));
     return { ok: true };
   });
 

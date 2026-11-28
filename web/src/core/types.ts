@@ -51,7 +51,22 @@ export interface BusinessDetail {
   data_note?: string | null;
   logo?: { url: string } | null;
   gallery?: GalleryImage[];
+  flyers?: Flyer[];
   claimStatus: 'unclaimed' | 'pending' | 'verified';
+}
+
+export type FlyerTemplate = 'menu' | 'offer' | 'notice';
+export type FlyerTheme = 'green' | 'gold' | 'plum' | 'river' | 'brick';
+export interface Flyer {
+  id: string;
+  template: FlyerTemplate;
+  theme: FlyerTheme;
+  title: string;
+  subtitle: string;
+  items: { name: string; note: string }[];
+  footer: string;
+  starts: string | null;
+  ends: string | null;
 }
 
 export interface Category {

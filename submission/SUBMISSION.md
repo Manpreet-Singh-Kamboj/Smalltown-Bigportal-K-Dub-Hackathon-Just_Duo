@@ -66,7 +66,7 @@ python3 data/check_data.py  # data checks (0 flags)
 
 Switch modules with `ENABLED_MODULES` in `.env`: `*` for all, a comma list (for example `weekend-events,owner-weekly`), or an empty value for none.
 Deploying: a `Dockerfile` and `render.yaml` are included. It is one Node service that serves both the API and the built React app. Set the secrets in the host's dashboard, and set `PUBLIC_BASE_URL` to the live address (QR codes, the sitemap and structured data use it). In `npm run dev`, Vite forwards `/api`, `/mcp`, `/llms.txt`, `/robots.txt` and `/sitemap.xml` to the server on :3000.
-Tests: `npm test` runs 51 tests, including an architecture test (vendor packages only in `provider.ts`), module on/off checks, opening-hours logic, business structured data, and the bounty features (MCP tools are read-only and leak no owner details, QR codes only for our own pages, sitemap and robots).
+Tests: `npm test` runs 60 tests, including an architecture test (vendor packages only in `provider.ts`), module on/off checks, opening-hours logic, business structured data, and the bounty features (MCP tools are read-only and leak no owner details, QR codes only for our own pages, sitemap and robots).
 
 ---
 
@@ -235,3 +235,10 @@ Cursor with an AI coding assistant wrote most of the code, under a rules file we
 - **QR codes, posters and flyers.** Created on our own server (no outside service) and only for our own page paths. Printed codes add `?src=qr`; a visit that starts from one counts as "qr" in the owner's weekly traffic, shown only as a group of 5 or more, and only when the visitor accepted the cookie banner. Flyers exist only for approved board posts.
 - **What we did not build for the bounties:** a phone or text line (the Corkboard bounty allows one of several bridges); a chatbot (the track says a chatbot alone is not enough).
 - **Risk:** a poster or flyer is a paper copy that outlives the post. The flyer says to take it down when it is no longer needed, but we cannot recall printed copies.
+
+## Deals and menu flyers (decisions)
+- **What it is.** A verified owner (or an admin) builds a flyer from one of three templates (menu or price list, special offer, notice), picks a colour, fills in a title and items, drags the items into order (or uses Up and Down buttons) and sees a live preview. Visitors press "See deals" on the business page and the running flyers open in a pop-up. Each flyer can be printed with a QR code to the business page.
+- **Where it lives.** In core, as part of the business page. It is stored on the business record, so saving, editing or removing a flyer goes through `applyChange()` and appears in the page history, where an admin can roll it back. Up to 6 flyers per page.
+- **Dates.** A flyer can have a start and end date (Toronto time). The server only sends visitors the flyers running today; the owner and admins see all of them.
+- **Not payments.** Prices on a menu are plain text the owner types. There is no checkout, order or payment.
+- **Not built:** photos inside a flyer, and free-form placement of elements (templates only, by choice).
