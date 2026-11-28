@@ -22,6 +22,7 @@ import { registerBoardQueueTypes } from './core/board/handlers';
 import { registerCoreQueueTypes } from './core/queue/handlers';
 import { businessRoutes } from './core/routes/businesses';
 import { townRoutes } from './core/routes/town';
+import { communityRoutes } from './core/routes/community';
 import { registerBusinessEntity } from './core/businesses/store';
 
 export async function buildApp() {
@@ -47,6 +48,7 @@ export async function buildApp() {
   await app.register(authRoutes);
   await app.register(systemRoutes);
   await app.register(townRoutes);
+  await app.register(communityRoutes);
   registerBusinessEntity();
   registerCoreQueueTypes();
   registerBoardEntities();

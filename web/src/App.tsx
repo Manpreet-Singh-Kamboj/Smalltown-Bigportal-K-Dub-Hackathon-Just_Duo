@@ -6,6 +6,7 @@ import { Directory } from './core/Directory';
 import { Home } from './core/Home';
 import { Login } from './core/Login';
 import { MyBusiness } from './core/MyBusiness';
+import { Groups, Makers } from './core/Community';
 import { Admin } from './core/Admin';
 import { Board, BoardNew, BoardPost } from './core/Board';
 
@@ -36,6 +37,8 @@ export function App() {
           <nav aria-label="Main">
             <NavLink to="/directory">Shops and services</NavLink>
             <NavLink to="/board">Community board</NavLink>
+            <NavLink to="/groups">Groups</NavLink>
+            <NavLink to="/makers">Makers</NavLink>
             {modules.flatMap((m) => m.nav).map((n) => (
               <NavLink key={n.to} to={n.to}>{n.label}</NavLink>
             ))}
@@ -62,6 +65,8 @@ export function App() {
           <Route path="/business/:id" element={<BusinessPage />} />
           <Route path="/my-business" element={<MyBusiness />} />
           <Route path="/admin" element={<Admin />} />
+          <Route path="/groups" element={<Groups />} />
+          <Route path="/makers" element={<Makers />} />
           <Route path="/board" element={<Board />} />
           <Route path="/board/new" element={<BoardNew />} />
           <Route path="/board/:id" element={<BoardPost />} />

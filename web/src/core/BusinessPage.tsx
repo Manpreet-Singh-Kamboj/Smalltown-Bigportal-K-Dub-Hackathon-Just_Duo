@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { api, ApiError, Slot, track } from '@web-platform';
+import { BusinessCommunity } from './Community';
 import { DoorSign, LogoPlate, categoryLook, prettyDate, prettyPlace } from './components';
 import { ManageBusiness } from './ManageBusiness';
 import { PublicActions } from './PublicActions';
@@ -222,6 +223,8 @@ export function BusinessPage() {
       )}
 
       {!canEdit && <PublicActions business={b} myClaim={mine.myClaim} onChanged={() => { void reload(); void loadMine(); }} />}
+
+      <BusinessCommunity businessId={b.id} />
 
       <Slot name="business-page-sidebar" businessId={b.id} />
 
