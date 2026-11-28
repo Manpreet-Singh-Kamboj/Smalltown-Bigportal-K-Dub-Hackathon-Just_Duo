@@ -90,6 +90,25 @@
       "checksums": {
         "data/open/met_works.json": "187d2a98e8d83a3d67ca5662a6bce5983ca62042af0c734fac43316b10b1aa43"
       }
+    },
+    {
+      "id": "town-photos",
+      "kind": "fetched",
+      "description": "Five real, openly licensed photos of Ontario places from Wikimedia Commons, used as stand-ins for the fictional town of Fergie. Each is credited to its photographer on the site. Image files are in web/public/town-photos/; each record in photos.json names its file and Commons page.",
+      "files": [
+        "data/team/town_photos/photos.json"
+      ],
+      "script": "data/team/town_photos/fetch_town_photos.py",
+      "source_name": "Wikimedia Commons",
+      "source_url": "https://commons.wikimedia.org/",
+      "license": "CC0, public domain, CC BY or CC BY-SA, per photo (see photos.json)",
+      "license_url": "https://commons.wikimedia.org/wiki/Commons:Licensing",
+      "retrieved": "2026-11-27",
+      "records_key": "photos",
+      "record_source_field": "source",
+      "checksums": {
+        "data/team/town_photos/photos.json": "c85548a3096127204f1be52cc3865d9dca5f7cbf3a44c12fd62d04259a893df9"
+      }
     }
   ]
 }

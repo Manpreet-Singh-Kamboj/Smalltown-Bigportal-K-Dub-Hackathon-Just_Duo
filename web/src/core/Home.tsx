@@ -1,156 +1,204 @@
-import { useEffect, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
-import { api, track } from '@web-platform';
-import { BusinessRow } from './components';
-import type { BusinessSummary, Category } from './types';
+import { useEffect, useState, type FormEvent } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { api, Slot } from '@web-platform';
+import { HeroArt } from './HeroArt';
+import { BusinessCard, prettyDate, prettyPlace } from './components';
+import type { BusinessSummary } from './types';
 
-const PAGE = 24;
+interface Place { id: string; name: string; kind: string; landmark: boolean; description: string; address?: { neighbourhood?: string } }
+interface TownInfo {
+  name: string; province: string; nickname: string; summary: string; population: number; founded: number;
+  neighbourhoods: { id: string; name: string; streets: string[] }[];
+  places: Place[];
+  nearby_places: { name: string; kind: string; drive_minutes: number }[];
+  annual_events: { name: string; month: number }[];
+}
+interface Photo { id: string; file: string; alt: string; caption: string; artist: string; license: string; license_url: string | null; source: { url: string } }
+interface Notice { id: string; kind: string; issued: string; text: string; street?: string | null }
+interface Story { id: string; headline: string; summary: string; url: string; outlet: string; published: string; section: string }
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 export function Home() {
-  const [params, setParams] = useSearchParams();
-  const q = params.get('q') ?? '';
-  const category = params.get('category') ?? '';
-  const openOnly = params.get('open') === '1';
-
-  const [draft, setDraft] = useState(q);
-  const [categories, setCategories] = useState<Category[]>([]);
-  const [town, setTown] = useState<{ total: number; openNow: number } | null>(null);
-  const [items, setItems] = useState<BusinessSummary[]>([]);
-  const [total, setTotal] = useState(0);
-  const [state, setState] = useState<'loading' | 'ready' | 'error'>('loading');
-  const [more, setMore] = useState(false);
+  const navigate = useNavigate();
+  const [data, setData] = useState<{ town: TownInfo; notices: Notice[]; stories: Story[]; photos: Photo[] } | null>(null);
+  const [summary, setSummary] = useState<{ total: number; openNow: number } | null>(null);
+  const [open, setOpen] = useState<BusinessSummary[]>([]);
+  const [q, setQ] = useState('');
 
   useEffect(() => {
-    document.title = 'Fergie: shops, services and neighbours';
-    api<{ categories: Category[] }>('/api/categories').then((d) => setCategories(d.categories)).catch(() => {});
-    api<{ total: number; openNow: number }>('/api/town/summary').then(setTown).catch(() => {});
+    document.title = 'Fergie, the Stone Town on the Bannock';
+    api<typeof data>('/api/town').then(setData).catch(() => {});
+    api<typeof summary>('/api/town/summary').then(setSummary).catch(() => {});
+    api<{ businesses: BusinessSummary[] }>('/api/businesses?open=1&limit=6').then((d) => setOpen(d.businesses)).catch(() => {});
   }, []);
 
-  useEffect(() => setDraft(q), [q]);
-
-  useEffect(() => {
-    let live = true;
-    setState('loading');
-    const query = new URLSearchParams({ limit: String(PAGE) });
-    if (q) query.set('q', q);
-    if (category) query.set('category', category);
-    if (openOnly) query.set('open', '1');
-    api<{ total: number; businesses: BusinessSummary[] }>(`/api/businesses?${query}`)
-      .then((d) => {
-        if (!live) return;
-        setItems(d.businesses);
-        setTotal(d.total);
-        setState('ready');
-        if (q) track({ eventType: 'search', meta: { query: q, results: d.total, category: category || undefined } });
-      })
-      .catch((e) => {
-        console.error('directory load failed', e);
-        if (live) setState('error');
-      });
-    return () => {
-      live = false;
-    };
-  }, [q, category, openOnly]);
-
-  function update(next: Record<string, string | null>) {
-    const p = new URLSearchParams(params);
-    for (const [k, v] of Object.entries(next)) v ? p.set(k, v) : p.delete(k);
-    setParams(p);
+  function search(e: FormEvent) {
+    e.preventDefault();
+    navigate(q.trim() ? `/directory?q=${encodeURIComponent(q.trim())}` : '/directory');
   }
 
-  async function loadMore() {
-    setMore(true);
-    const query = new URLSearchParams({ limit: String(PAGE), offset: String(items.length) });
-    if (q) query.set('q', q);
-    if (category) query.set('category', category);
-    if (openOnly) query.set('open', '1');
-    try {
-      const d = await api<{ businesses: BusinessSummary[] }>(`/api/businesses?${query}`);
-      setItems((prev) => [...prev, ...d.businesses]);
-    } finally {
-      setMore(false);
-    }
-  }
-
-  const nameOf = (id: string) => categories.find((c) => c.id === id)?.name;
-  const filtering = q || category || openOnly;
+  const town = data?.town;
+  const thisMonth = new Date().getMonth() + 1;
 
   return (
-    <main>
-      <section className="front-door">
-        <h1>
-          {town ? (
-            <>
-              {town.openNow} of Fergie's {town.total} shops and services are open right now.
-            </>
-          ) : (
-            <>Find what's open in Fergie.</>
-          )}
-        </h1>
-        <form
-          role="search"
-          className="search"
-          onSubmit={(e) => {
-            e.preventDefault();
-            update({ q: draft.trim() || null });
-          }}
-        >
-          <label htmlFor="q">Search by name, or by what you need</label>
-          <div className="search-row">
-            <input id="q" value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Bakery, plumber, vet, fiddle..." />
+    <>
+      <section className="hero">
+        <HeroArt />
+        <div className="hero-inner">
+          <p className="hero-kicker">{town ? `${town.name}, ${town.province}` : 'Fergie, Ontario'}</p>
+          <h1>{town?.nickname ?? 'The Stone Town on the Bannock'}</h1>
+          <p className="hero-sub">Your town's own front door: find what's open, see what's on, and talk to your neighbours.</p>
+          <form className="hero-search" role="search" onSubmit={search}>
+            <label htmlFor="hero-q" className="sr-only">Search Fergie</label>
+            <input id="hero-q" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search a shop, a service, a name..." />
             <button>Search</button>
-          </div>
-        </form>
-      </section>
-
-      <section aria-label="Filter">
-        <div className="chips" role="group" aria-label="Browse by category">
-          <button className="chip" aria-pressed={!category} onClick={() => update({ category: null })}>
-            Everything
-          </button>
-          {categories.map((c) => (
-            <button key={c.id} className="chip" aria-pressed={category === c.id} onClick={() => update({ category: c.id })}>
-              {c.name} <span className="chip-count">{c.count}</span>
-            </button>
-          ))}
+          </form>
+          <ul className="hero-stats">
+            {summary && <li><strong>{summary.openNow}</strong> places open right now</li>}
+            {summary && <li><strong>{summary.total}</strong> local businesses</li>}
+            {town && <li><strong>{town.population.toLocaleString('en-CA')}</strong> neighbours</li>}
+            {town && <li>Since <strong>{town.founded}</strong></li>}
+          </ul>
         </div>
-        <label className="check">
-          <input type="checkbox" checked={openOnly} onChange={(e) => update({ open: e.target.checked ? '1' : null })} />
-          Only show places open now
-        </label>
       </section>
 
-      <section aria-live="polite" aria-busy={state === 'loading'}>
-        {state === 'error' && (
-          <p role="alert" className="error">
-            We couldn't load the directory. Check your connection and refresh the page.
-          </p>
-        )}
-        {state === 'ready' && (
-          <>
-            <h2 className="result-count">
-              {total === 0 ? 'Nothing matched' : `${total} ${total === 1 ? 'place' : 'places'}`}
-              {filtering ? ' for your search' : ''}
-            </h2>
-            {total === 0 && (
+      <main className="wide">
+        {town && (
+          <section className="about" aria-labelledby="about-h">
+            <div>
+              <h2 id="about-h">About {town.name}</h2>
+              <p className="lead">{town.summary}</p>
               <p>
-                Try fewer words, or <button className="link" onClick={() => setParams({})}>clear the filters</button>. If
-                you can't find what you need, it may be something Fergie is missing.
+                {town.name} sits on the Bannock River, about{' '}
+                {town.nearby_places.map((n) => `${n.drive_minutes} minutes from ${n.name}`).join(', ').replace(/, ([^,]*)$/, ' and $1')}.
+                This site is run for the town, not for a platform: every shop, event and neighbour here is local.
               </p>
-            )}
-            <ul className="business-list">
-              {items.map((b) => (
-                <BusinessRow key={b.id} b={b} categoryName={nameOf(b.category)} />
+              <div className="row">
+                <Link className="button" to="/directory">Browse shops and services</Link>
+                <Link className="button ghost" to="/board">Visit the community board</Link>
+              </div>
+            </div>
+            <aside className="card fact-card" aria-label="Fergie at a glance">
+              <h3>At a glance</h3>
+              <dl>
+                <dt>Nickname</dt><dd>{town.nickname}</dd>
+                <dt>Founded</dt><dd>{town.founded}</dd>
+                <dt>People</dt><dd>about {town.population.toLocaleString('en-CA')}</dd>
+                <dt>Neighbourhoods</dt><dd>{town.neighbourhoods.length}</dd>
+                <dt>Nearby</dt><dd>{town.nearby_places.map((n) => n.name).join(', ')}</dd>
+              </dl>
+            </aside>
+          </section>
+        )}
+
+        {data && data.photos.length > 0 && (
+          <section aria-labelledby="photos-h">
+            <h2 id="photos-h">Fergie in pictures</h2>
+            <p className="muted">Fergie is a fictional town, so these are real, openly licensed photos of the Ontario towns and rivers it is modelled on, used as stand-ins.</p>
+            <div className="photo-grid">
+              {data.photos.map((p) => (
+                <figure key={p.id} className={`photo photo-${p.id}`}>
+                  <img src={`/${p.file}`} alt={p.alt} loading="lazy" />
+                  <figcaption>
+                    {p.caption}
+                    <span className="credit">
+                      Photo: {p.artist}, {p.license_url ? <a href={p.license_url} target="_blank" rel="noreferrer">{p.license}</a> : p.license},{' '}
+                      <a href={p.source.url} target="_blank" rel="noreferrer">via Wikimedia Commons</a>
+                    </span>
+                  </figcaption>
+                </figure>
+              ))}
+            </div>
+          </section>
+        )}
+
+        <Slot name="home-sections" />
+
+        {open.length > 0 && (
+          <section aria-labelledby="open-h">
+            <div className="section-head">
+              <h2 id="open-h">Open right now</h2>
+              <Link to="/directory?open=1">See everything that's open</Link>
+            </div>
+            <ul className="card-grid">
+              {open.map((b) => <BusinessCard key={b.id} b={b} />)}
+            </ul>
+          </section>
+        )}
+
+        {data && data.notices.length > 0 && (
+          <section aria-labelledby="notices-h">
+            <h2 id="notices-h">From the town office</h2>
+            <ul className="notice-list">
+              {data.notices.map((n) => (
+                <li key={n.id} className="card notice">
+                  <span className="tag">{n.kind.replace(/_/g, ' ')}</span>
+                  <p>{n.text}</p>
+                  <p className="muted">{prettyDate(n.issued)}{n.street ? `, ${n.street}` : ''}</p>
+                </li>
               ))}
             </ul>
-            {items.length < total && (
-              <button className="quiet" onClick={() => void loadMore()} disabled={more}>
-                {more ? 'Loading...' : `Show more (${total - items.length} left)`}
-              </button>
-            )}
-          </>
+          </section>
         )}
-      </section>
-    </main>
+
+        {town && (
+          <section aria-labelledby="places-h">
+            <h2 id="places-h">Places worth knowing</h2>
+            <ul className="card-grid">
+              {town.places.filter((p) => p.landmark).slice(0, 6).map((p) => (
+                <li key={p.id} className="card">
+                  <span className="tag">{p.kind}</span>
+                  <h3>{p.name}</h3>
+                  <p>{p.description}</p>
+                  {p.address?.neighbourhood && <p className="muted">{prettyPlace(p.address.neighbourhood)}</p>}
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        {town && (
+          <section aria-labelledby="year-h">
+            <h2 id="year-h">Fergie's year</h2>
+            <ol className="year">
+              {[...town.annual_events].sort((a, b) => a.month - b.month).map((e) => (
+                <li key={e.name} className={e.month === thisMonth ? 'now' : ''}>
+                  <span className="month">{MONTHS[e.month - 1]}</span>
+                  <span>{e.name}</span>
+                </li>
+              ))}
+            </ol>
+          </section>
+        )}
+
+        {data && data.stories.length > 0 && (
+          <section aria-labelledby="news-h">
+            <h2 id="news-h">Local news</h2>
+            <p className="muted">Headlines from Fergie's own newspapers. Each one takes you to the paper's site.</p>
+            <ul className="news-list">
+              {data.stories.map((s) => (
+                <li key={s.id}>
+                  <a href={s.url} target="_blank" rel="noopener noreferrer">{s.headline}</a>
+                  <span className="muted"> {s.outlet}, {prettyDate(s.published)}</span>
+                  <p>{s.summary}</p>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        {town && (
+          <section aria-labelledby="hoods-h">
+            <h2 id="hoods-h">Neighbourhoods</h2>
+            <ul className="chips">
+              {town.neighbourhoods.map((n) => (
+                <li key={n.id} className="chip static">{n.name}</li>
+              ))}
+            </ul>
+          </section>
+        )}
+      </main>
+    </>
   );
 }

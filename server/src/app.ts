@@ -15,6 +15,7 @@ import { metaToHtml, resolveMeta } from './platform/meta';
 import { authRoutes } from './core/routes/auth';
 import { systemRoutes } from './core/routes/system';
 import { businessRoutes } from './core/routes/businesses';
+import { townRoutes } from './core/routes/town';
 import { registerBusinessEntity } from './core/businesses/store';
 
 export async function buildApp() {
@@ -39,6 +40,7 @@ export async function buildApp() {
 
   await app.register(authRoutes);
   await app.register(systemRoutes);
+  await app.register(townRoutes);
   registerBusinessEntity();
   await app.register(businessRoutes);
   await loadModules(app);

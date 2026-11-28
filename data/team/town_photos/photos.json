@@ -1,0 +1,81 @@
+{
+  "about": "Real, openly licensed photos of Ontario places, used as stand-ins for the fictional town of Fergie. Credit the photographer wherever a photo appears.",
+  "retrieved": "2026-11-27",
+  "photos": [
+    {
+      "id": "downtown",
+      "file": "town-photos/downtown.jpg",
+      "alt": "A stone building with a clock tower on a small-town street corner",
+      "caption": "A stone clock tower and main street corner in Fergus, Ontario, one of the towns Fergie is modelled on.",
+      "artist": "Ken Lund from Reno, Nevada, USA",
+      "license": "CC BY-SA 2.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/2.0",
+      "source_title": "File:Fergus, Ontario (21218852183).jpg",
+      "source": {
+        "name": "Wikimedia Commons",
+        "url": "https://commons.wikimedia.org/wiki/File:Fergus,_Ontario_(21218852183).jpg",
+        "as_of": "2026-11-27"
+      }
+    },
+    {
+      "id": "bridge",
+      "file": "town-photos/bridge.jpg",
+      "alt": "A small-town main street seen from a stone bridge with flower planters",
+      "caption": "Looking across the Victoria Bridge into downtown St. Marys, Ontario, a stand-in for Fergie's Bridge Street.",
+      "artist": "Ken Lund from Reno, Nevada, USA",
+      "license": "CC BY-SA 2.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/2.0",
+      "source_title": "File:Victoria Bridge, St. Marys, Ontario (21217974033).jpg",
+      "source": {
+        "name": "Wikimedia Commons",
+        "url": "https://commons.wikimedia.org/wiki/File:Victoria_Bridge,_St._Marys,_Ontario_(21217974033).jpg",
+        "as_of": "2026-11-27"
+      }
+    },
+    {
+      "id": "river",
+      "file": "town-photos/river.jpg",
+      "alt": "A calm river with trees along the bank",
+      "caption": "A river in Riverside Park, Guelph, Ontario, a stand-in for the Bannock River.",
+      "artist": "Terry.grignon",
+      "license": "CC0",
+      "license_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+      "source_title": "File:Speed River view in Guelph's Riverside Park.jpg",
+      "source": {
+        "name": "Wikimedia Commons",
+        "url": "https://commons.wikimedia.org/wiki/File:Speed_River_view_in_Guelph%27s_Riverside_Park.jpg",
+        "as_of": "2026-11-27"
+      }
+    },
+    {
+      "id": "autumn",
+      "file": "town-photos/autumn.jpg",
+      "alt": "A rowboat on a river under red autumn leaves",
+      "caption": "A rowboat under autumn leaves on a river, a stand-in for Fergie's river trail.",
+      "artist": "Paul Harrison",
+      "license": "CC BY-SA 4.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+      "source_title": "File:Autumn Riverside 4585.jpg",
+      "source": {
+        "name": "Wikimedia Commons",
+        "url": "https://commons.wikimedia.org/wiki/File:Autumn_Riverside_4585.jpg",
+        "as_of": "2026-11-27"
+      }
+    },
+    {
+      "id": "stoneblock",
+      "file": "town-photos/stoneblock.jpg",
+      "alt": "A limestone commercial building",
+      "caption": "A limestone commercial block in St. Marys, Ontario, a stand-in for Fergie's stone downtown.",
+      "artist": "Ken Lund from Reno, Nevada, USA",
+      "license": "CC BY-SA 2.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/2.0",
+      "source_title": "File:M and M Block, St. Marys, Ontario (21216231154).jpg",
+      "source": {
+        "name": "Wikimedia Commons",
+        "url": "https://commons.wikimedia.org/wiki/File:M_and_M_Block,_St._Marys,_Ontario_(21216231154).jpg",
+        "as_of": "2026-11-27"
+      }
+    }
+  ]
+}

@@ -1,6 +1,7 @@
-import { Link, Route, Routes } from 'react-router-dom';
+import { Link, NavLink, Route, Routes } from 'react-router-dom';
 import { CookieBanner, useModules, useSession } from '@web-platform';
 import { BusinessPage } from './core/BusinessPage';
+import { Directory } from './core/Directory';
 import { Home } from './core/Home';
 import { Login } from './core/Login';
 
@@ -12,26 +13,29 @@ export function App() {
     <>
       <a className="skip-link" href="#main">Skip to content</a>
       <header className="site-header">
-        <Link to="/" className="brand">Fergie</Link>
+        <Link to="/" className="brand"><span className="brand-mark" aria-hidden="true" />Fergie</Link>
         <nav aria-label="Main">
+          <NavLink to="/directory">Shops and services</NavLink>
           {modules.flatMap((m) => m.nav).map((n) => (
-            <Link key={n.to} to={n.to}>{n.label}</Link>
+            <NavLink key={n.to} to={n.to}>{n.label}</NavLink>
           ))}
+          {user?.role === 'admin' && <NavLink to="/admin">Admin</NavLink>}
         </nav>
         <div className="account">
           {user ? (
             <>
-              <span>{user.displayName}</span>
-              <button onClick={() => void logout()}>Sign out</button>
+              <span className="who">{user.displayName}</span>
+              <button className="ghost" onClick={() => void logout()}>Sign out</button>
             </>
           ) : (
-            <Link to="/login">Sign in</Link>
+            <Link className="button small" to="/login">Sign in</Link>
           )}
         </div>
       </header>
       <div id="main">
         <Routes>
           <Route path="/" element={<Home />} />
+          <Route path="/directory" element={<Directory />} />
           <Route path="/login" element={<Login />} />
           <Route path="/business/:id" element={<BusinessPage />} />
           {modules.flatMap((m) => m.routes).map((r) => (
@@ -40,6 +44,9 @@ export function App() {
           <Route path="*" element={<main><h1>Page not found</h1><Link to="/">Back to the home page</Link></main>} />
         </Routes>
       </div>
+      <footer className="site-footer">
+        <p>Fergie is a fictional town. This portal runs on its own domain and sends people to local businesses, not away from them.</p>
+      </footer>
       <CookieBanner />
     </>
   );
