@@ -1,0 +1,23 @@
+.wk-tabs { display: flex; flex-wrap: wrap; gap: .6rem; margin: 1rem 0; }
+.wk-list { list-style: none; padding: 0; margin: 1rem 0; display: grid; gap: 1rem; }
+.wk-card { display: grid; grid-template-columns: 5.2rem 1fr; gap: 1rem; background: var(--paper); border: 2px solid var(--ink); border-radius: 12px; padding: 1rem; box-shadow: var(--press-sm); }
+.wk-date { text-align: center; background: var(--accent); border: 2px solid var(--ink); border-radius: 10px; padding: .4rem .2rem; align-self: start; font-family: var(--mono); line-height: 1.1; }
+.wk-date b { display: block; font-size: 1.7rem; font-family: var(--sign); }
+.wk-card h2, .wk-card h3 { margin: 0 0 .25rem; font-size: 1.3rem; border: 0; padding: 0; }
+.wk-card h2 a, .wk-card h3 a { text-decoration: none; color: var(--ink); }
+.wk-card h2 a:hover, .wk-card h3 a:hover { text-decoration: underline; }
+.wk-meta { margin: 0; color: var(--muted); }
+.wk-badges { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .5rem; }
+.wk-badge { font-family: var(--mono); font-size: .85rem; padding: .15rem .6rem; border-radius: 6px; background: var(--tint); border: 1px solid var(--line); }
+.wk-badge.warn { background: #f6d9d4; border-color: var(--brick); color: var(--brick); }
+.wk-badge.elder { background: #efe1ec; border-color: var(--heather); }
+.wk-actions { display: flex; flex-wrap: wrap; gap: .7rem; margin: 1rem 0; }
+.wk-detail dl { display: grid; grid-template-columns: max-content 1fr; gap: .4rem 1.2rem; margin: 1rem 0; }
+.wk-detail dt { font-family: var(--mono); color: var(--muted); }
+.wk-detail dd { margin: 0; }
+.wk-rsvp { background: var(--tint); border: 2px solid var(--ink); border-radius: 12px; padding: 1rem 1.2rem; margin: 1.2rem 0; }
+.wk-strip { display: flex; gap: 1rem; overflow-x: auto; padding: .3rem .2rem 1rem; list-style: none; margin: 0; scroll-snap-type: x proximity; }
+.wk-strip li { flex: 0 0 min(16rem, 80%); scroll-snap-align: start; }
+.wk-strip .wk-card { grid-template-columns: 1fr; height: 100%; }
+.wk-strip .wk-date { display: inline-block; padding: .3rem .8rem; }
+@media (max-width: 520px) { .wk-card { grid-template-columns: 4.2rem 1fr; padding: .8rem; } }

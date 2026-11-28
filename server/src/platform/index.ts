@@ -23,6 +23,8 @@ export { track, countByEntity, eventSchema, MIN_GROUP_SIZE } from './analytics/t
 export { send as sendMessage } from './messaging/messaging';
 export { saveImage, deleteImage, StorageError } from './storage/storage';
 export { registerMeta, type PageMeta } from './meta';
+export { registerFeedSource, readFeed, type FeedItem, type FeedRange } from './feed';
+export { managerRole } from '../core/businesses/access';
 
 // Core tables a module may reference with foreign keys.
-export { users, reviewQueue } from '../core/db/schema';
+export { users, reviewQueue, businesses, businessRoles, activityEvents } from '../core/db/schema';

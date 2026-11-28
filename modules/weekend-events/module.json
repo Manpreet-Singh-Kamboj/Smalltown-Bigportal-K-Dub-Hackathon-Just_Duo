@@ -1,0 +1,6 @@
+{
+  "id": "weekend-events",
+  "name": "Something to do this weekend",
+  "description": "",
+  "tablePrefix": "we_"
+}

@@ -1,0 +1,6 @@
+{
+  "id": "elder-connections",
+  "name": "Elder Connections",
+  "description": "",
+  "tablePrefix": "ec_"
+}

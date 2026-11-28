@@ -1,0 +1,6 @@
+{
+  "id": "owner-weekly",
+  "name": "Owner with 5 minutes a week",
+  "description": "",
+  "tablePrefix": "ow_"
+}

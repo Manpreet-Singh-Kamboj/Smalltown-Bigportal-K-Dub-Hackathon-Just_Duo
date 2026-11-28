@@ -11,7 +11,8 @@
     "test": "vitest run",
     "typecheck": "tsc -p tsconfig.json",
     "reindex": "tsx src/db/reindex.ts",
-    "storage-setup": "tsx src/db/storage-setup.ts"
+    "storage-setup": "tsx src/db/storage-setup.ts",
+    "db:seed-modules": "tsx src/db/seed-modules.ts"
   },
   "dependencies": {
     "@fastify/cookie": "^11.0.0",

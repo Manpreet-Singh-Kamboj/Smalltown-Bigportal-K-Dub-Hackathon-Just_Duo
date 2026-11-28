@@ -17,7 +17,8 @@
     "test": "npm run test -w server",
     "typecheck": "npm run typecheck -w server && npm run typecheck -w web",
     "db:reindex": "npm run -w server reindex",
-    "storage:setup": "npm run -w server storage-setup"
+    "storage:setup": "npm run -w server storage-setup",
+    "db:seed-modules": "npm run -w server db:seed-modules"
   },
   "devDependencies": {
     "concurrently": "^9.0.0"
