@@ -20,7 +20,7 @@ If judges can't reach it from this file, they can't judge it.
 
 ## What we built
 
-<!-- Team: Two or three sentences. What is it, and who is it for? -->
+A portal for the fictional town of Fergie, for residents, visitors and the people who run local businesses. Residents find shops and services, read and post on the community board, and see what is on this weekend. Owners keep their own page up to date in five minutes a week. Our own module, Elder Connections, lets farmers, makers and long-time neighbours open their doors (barn visits, canning lessons, stories) and offer to mentor younger people. Any other town can swap in its own `town.json` and data.
 
 **Live URL:** <!-- Team: Required. Must work for the whole judging period. The video doesn't replace it. -->
 
@@ -40,9 +40,9 @@ If judges can't reach it from this file, they can't judge it.
 
 | Role | One-click button on the login page? | What a judge should try |
 |---|---|---|
-| Demo admin | | |
-| Demo resident | | |
-| Demo business owner | | |
+| Demo admin | Yes | Open Admin: decide queue items (a host application, a mentoring profile, board posts), then open History and roll one back. |
+| Demo resident | Yes | Post on the community board, say you are going to an event, reserve a place at a barn visit, say hello to a mentor. |
+| Demo business owner | Yes (owner of Bannock Bakehouse) | Open "My business": edit the page, upload a logo or photos, then open "My week": confirm hours, post a deal, read the traffic summary. |
 
 ---
 
@@ -51,8 +51,20 @@ If judges can't reach it from this file, they can't judge it.
 <!-- Team: Exact steps a newcomer can follow on a fresh machine. Never include real secrets. Use an .env.example instead. -->
 
 ```bash
-
+cp .env.example .env        # fill in the Supabase values and DEMO_PASSWORD (never commit .env)
+npm install
+npm run db:migrate          # core tables, plus each enabled module's own tables
+npm run storage:setup       # creates the public "images" bucket (once)
+npm run db:seed             # Fergie businesses, people, board and consented activity (safe to re-run)
+npm run db:seed-modules     # events, RSVPs and Elder Connections data for the enabled modules
+npm run dev                 # web on :5173, API on :3000
+# or, as one service:  npm run build && npm start
+npm test                    # unit and architecture tests
+python3 data/check_data.py  # data checks (0 flags)
 ```
+
+Switch modules with `ENABLED_MODULES` in `.env`: `*` for all, a comma list (for example `weekend-events,owner-weekly`), or an empty value for none.
+Deploying: a `Dockerfile` and `render.yaml` are included (one Node service; set the secrets in the host's dashboard). We have not deployed it from this repo yet.
 
 ---
 
@@ -62,11 +74,11 @@ If judges can't reach it from this file, they can't judge it.
 
 | Core feature | Done? | Where to see it | Video timestamp |
 |---|---|---|---|
-| C1. Logins, with roles enforced on the server | | | |
-| C2. Business directory, useful without logging in | | | |
-| C3. Claimable business pages that verified owners can edit | | | |
-| C4. Community board, with shareable posts | | | |
-| C5. Admin review queue | | | |
+| C1. Logins, with roles enforced on the server | Yes | `/login`; every route checks the role on the server (`requireRole`, `requireSignedIn`, `managerRole`) | |
+| C2. Business directory, useful without logging in | Yes | `/directory`, `/` | |
+| C3. Claimable business pages that verified owners can edit | Yes | `/business/:id`, `/my-business` | |
+| C4. Community board, with shareable posts | Yes | `/board`, `/board/:id` (share previews and JSON-LD in the HTML) | |
+| C5. Admin review queue | Yes, with changelog and rollback | `/admin` (Queue and History tabs) | |
 
 ---
 
@@ -76,7 +88,9 @@ If judges can't reach it from this file, they can't judge it.
 
 | Module | What it does | Where to see it |
 |---|---|---|
-| | | |
+| Elder Connections (our idea) | Hosts (farms, makers, groups, retired neighbours) offer experiences with dated sessions. Residents reserve places. Older residents publish a "what I can offer" mentoring profile; younger residents say hello and the elder decides. Hosts and profiles are admin-reviewed. Only first name and last initial, or a business or group name, are public. Hosts see counts, never names, and only counts of 5 or more. | `/elders`; `modules/elder-connections/` |
+| Owner with 5 minutes a week | A weekly one-tap "my hours are right" (or a short note about this week), post or take down a deal, and a short traffic summary (grouped, with a minimum group size of 5). Owners only. A public "hours confirmed this week" line shows on the business page. | `/my-week`; `modules/owner-weekly/` |
+| Something to do this weekend | Events hub: this weekend and coming up, repeating events expanded in Toronto time, RSVPs (counts only), add to calendar (.ics), share, suggest an event through the review queue. It also shows Elder Connections sessions, through a shared feed (no module imports another). | `/events`; `modules/weekend-events/` |
 
 ---
 
@@ -87,15 +101,22 @@ If judges can't reach it from this file, they can't judge it.
 | Dataset (manifest id) | Kind (fetched, synthetic, hand-entered) | Source and license | Why you needed it |
 |---|---|---|---|
 | fergie-seed | synthetic | Track seed data, The Unlicense | Required |
-| | | | |
+| elder-connections | synthetic (fictional) | Generated by `modules/elder-connections/data/generate.py` from the seed's businesses, groups and residents aged 65 and over. The Unlicense | Hosts, experiences and mentoring profiles for our own module. The script is deterministic: `check_data.py --rerun` reproduces the file exactly. |
+| census-2021-weights, met-open-access-works, town-photos | fetched | Provided or fetched with scripts in `data/`; see `data/manifest.json` | Used by the track's seed and for stand-in images |
 
-**Output of `python data/check_data.py`:** <!-- Team: Paste the last line, like "0 flag(s), 0 warning(s)". If anything is flagged, explain it here. -->
+The weekend-events and owner-weekly modules add no dataset of their own. They load the seed's `events.json`, `rsvps.json` and `activity.csv` (only rows where the visitor accepted the cookie banner), so they have no separate manifest entry.
+
+**Output of `python data/check_data.py`:** `0 flag(s), 0 warning(s)` (also with `--rerun`).
 
 ---
 
 ## Principles
 
-<!-- Team: For each principle in PRINCIPLES.md, how did your build honor it? Where was it hard? Where two principles conflicted, what did you choose and why? Where could your build hurt a resident or a business, and what did you do about it? -->
+- **Groups, never named people.** Businesses and hosts see counts only, and a count under 5 is hidden (`MIN_GROUP_SIZE`). Owner traffic summaries are built from sessions of visitors who accepted the cookie banner, with no account or cookie id kept. Event and experience RSVPs show counts to others.
+- **Nothing public without a human check, except a verified owner editing their own page.** Hosts, mentoring profiles, new experiences, suggested events, board posts, claims and edits all go through the review queue. Replies are the one exception: they appear at once and are checked after the fact (three reports hide one automatically), because a board with every reply held would not feel like a conversation.
+- **Older readers first.** 18px text, 44px targets, visible focus, a mobile menu, and plain buttons for everything that also has drag and drop.
+- **Hardest to honour: safety around mentoring.** Elder Connections puts older and younger residents in touch. We reduced the risk: only first name and last initial are shown; no phone, email or address is ever shown; the elder decides whether to answer; every profile and host is reviewed; the page tells people to meet in a public place or at a host's site. **This is still a risk a real town would need a policy for** (checks for people who work with children, an age rule for requests), and we did not build that.
+- **Risk to businesses:** a verified owner's deal goes live straight away (it is their own page). Every deal is in the page's history and an admin can roll it back.
 
 ---
 
@@ -104,7 +125,15 @@ If judges can't reach it from this file, they can't judge it.
 - **Look: "Retro Calligraphic" letterpress poster style.** Chosen for Fergie's Scottish roots, hand-painted shop signs and summer-theatre posters. We adjusted it for older readers: 18px body text, long paragraphs in a plain readable font (Macondo is used for headings, navigation and buttons only), darker link blue for contrast, dark text on blue buttons, 44px minimum touch targets and a thick focus ring. Fonts are self-hosted through `@fontsource` (no Google request).
 - **Town photos are real stand-ins.** Five openly licensed Wikimedia Commons photos of Ontario places (Fergus, St. Marys, Guelph) are shown on the home page, each credited with its licence and labelled as a stand-in because Fergie is fictional. We left out a photo with identifiable crowds.
 
-<!-- Team: What did you choose, what did you give up, and why? Include build vs. use-existing choices. -->
+- **One shared feed instead of module-to-module imports.** The weekend hub shows Elder Connections sessions. Elder Connections registers a source in the platform's `weekend` feed and the hub reads it. If Elder Connections is off, the hub simply has nothing from it. Neither module imports the other.
+- **Named slots.** Modules add to core pages only through `home-sections`, `business-page-sidebar` and `business-manage-top`. Switch a module off and its slot is empty.
+- **Migrations for modules.** Each module has its own Drizzle config and `__migrations_<id>` table. A tiny stand-in for the core `users` or `businesses` table sits in each module schema so foreign keys can point at core tables, and the config filters to the module's own table prefix (`tablesFilter`), so a module never creates or alters a core table.
+- **Events, experiences, offers and check-ins are stored as one JSON record each** and registered with the changelog, so every change is logged and can be rolled back. RSVPs, reactions and introduction requests are not logged this way: they are per-person actions rather than published content.
+- **Seed content that is read-only:** groups, makers, owner updates, shoutouts and follower counts come from the town's data files and are shown without being editable. Maker prices and "print" options in the seed are deliberately not shown (no payments).
+- **Traffic summary window.** The week ends at that business's newest recorded visit, so the seeded 90 days (which end on 20 Nov 2026) still show a full week. With live traffic this is simply the last 7 days.
+- **No payments anywhere.** Experiences and events show "Free" or "See organizer". No tickets, checkout or fees are sold here.
+- **Reminders are logged, never sent.** The admin "remind owners" endpoint writes to the messaging port's log; there is no email or SMS.
+- **A real bug the tests found:** an empty `ENABLED_MODULES=` used to load every module. It now loads none (unset still means all).
 
 - **Stack:** React + Vite front end, Fastify back end, Supabase Postgres through Drizzle, Supabase Auth. One Node service serves the API and the built front end so the server can write Open Graph tags and JSON-LD into the HTML (crawlers do not run JavaScript).
 - **Adapter pattern:** every outside service (auth, storage, analytics, messaging, database) sits behind a small interface in `server/platform/`. Only one `provider.ts` per port imports a vendor SDK. A test (`server/src/architecture.test.ts`) fails if that rule is broken. Only one real provider exists per port; we have not tested a second.
@@ -118,13 +147,22 @@ If judges can't reach it from this file, they can't judge it.
 
 ## What's not done
 
-<!-- Team: Be honest. Known bugs, gaps, and what you'd do with another week. -->
+- **Not deployed from this repo yet.** `Dockerfile` and `render.yaml` are written but untested; the live URL and demo video are still to do.
+- **One real implementation per port.** Auth, database, storage, analytics and messaging each have one provider (Supabase, Postgres, Supabase Storage, our own tables, and a log). We have not tested a second vendor.
+- **Seed people cannot sign in.** The seed has no passwords; only the three demo accounts can.
+- **Erasure.** Asking for personal details to be removed does not yet scrub old changelog snapshots.
+- **Gallery column count** cannot be chosen.
+- **Events:** a resident cannot edit or cancel an event they suggested after approval, and an admin edits events only through rollback or the database. Seed queue items of kind `event` and `creator_work` have no structured payload and can be rejected but not approved.
+- **Elder Connections:** no age rule or background check on mentoring requests; introductions show only the request text, with no back-and-forth chat. Sessions are generated relative to the seed's "today" (20 Nov 2026).
+- **Untested paths:** the board's three-reports auto-hide was only code-reviewed because the seed replies could not reach it; the Dockerfile and `render.yaml` have not been run.
+- **Stretch modules not built:** The new neighbour, Word of mouth.
+- **Bounties:** none chosen.
 
 ---
 
 ## How we used AI
 
-<!-- Team: Which tools. Where they helped most. Where you overruled them, and why. -->
+Cursor with an AI coding assistant wrote most of the code, under a rules file we wrote (`AGENTS.md`) that fixed the stack, the adapter pattern, removable modules, the changelog and the no-payments rule. It helped most with the scaffolding, the changelog and queue plumbing, and writing the tests. We overruled it on the look (the first design was rejected and redone), on colours that touched each other, and on scope: payments and AI-generated images were ruled out. **No data was written by AI by hand.** The Elder Connections records are produced by a script that always gives the same output.
 
 ---
 
@@ -134,7 +172,12 @@ If judges can't reach it from this file, they can't judge it.
 
 | What | Source | License |
 |---|---|---|
-| | | |
+| React, React Router, Vite, Fastify, Drizzle ORM, zod, vitest, Supabase client | npm | MIT / Apache-2.0 |
+| Macondo, Plus Jakarta Sans, JetBrains Mono (self-hosted via `@fontsource`) | Fontsource | SIL Open Font License |
+| Five town photos (Ontario places, shown as stand-ins) | Wikimedia Commons, credited in `data/team/town_photos/photos.json` | CC0, CC BY-SA 2.0 and 4.0 |
+| Ten public-domain artworks (Makers page) | The Metropolitan Museum of Art Open Access | CC0 1.0 |
+| 2021 Census group counts (weights for the seed) | Statistics Canada | Statistics Canada Open Licence |
+| The Fergie seed data | The track | The Unlicense |
 
 ---
 
@@ -144,13 +187,13 @@ If judges can't reach it from this file, they can't judge it.
 
 | Bounty | Evidence | Video timestamp |
 |---|---|---|
-| | | |
+| None chosen yet | | |
 
 ## Logos, photos and category cards (decisions)
 - Business cards and the business page header use a banner coloured and patterned by category (generated shapes, not images). The logo sits on a white plate. With no logo, the business name is shown as a text logo.
 - Verified owners and admins can upload a logo and up to 12 photos, rearrange them (drag and drop, or buttons for keyboard users) and remove them. Every change goes through `applyChange()` and is logged as `owner_edit` or `admin_edit`. Removing a photo only takes it off the page; the file stays in storage so a rollback can bring it back.
 - Uploads: JPEG, PNG or WebP, up to 5 MB, file contents checked against the type, on the server. The image bucket is created with `npm run storage:setup`.
-- Not built yet: photos from people who are not verified owners should go to the review queue. For now the server refuses them (403).
+- Photos and logos from people who are not verified owners wait in the review queue (`business_image`) until an admin approves them.
 - Not built yet: choosing the number of grid columns for the gallery.
 
 ## Claims, edits and the review queue (decisions)
@@ -158,6 +201,6 @@ If judges can't reach it from this file, they can't judge it.
 - Verified owners edit their own page and it goes live at once. Everyone else's edits wait as suggestions. Residents need to say how they know, and they can have at most 3 items waiting per page.
 - Admins can edit any page too. This is a moderation override, labelled "Admin tools", logged as `admin_edit` and can be undone.
 - The admin page has the queue (with before and after for suggested changes) and the change history with rollback. Rollback needs a reason, warns if the record changed since, and never deletes history.
-- Queue items from a part of the site that is switched off (events, creators' works, reported replies until the board is built) are listed but cannot be decided.
+- Queue items from a part of the site that is switched off, or with no structured details (creators' works, and seed `event` items), are listed but cannot be approved.
 - Approving a "request to remove" soft-deletes the listing; a rollback restores it.
 - Not built: erasing a person's details from old log snapshots.
