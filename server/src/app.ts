@@ -53,7 +53,10 @@ export async function buildApp() {
       if (req.method !== 'GET' || req.url.startsWith('/api/'))
         return reply.code(404).send({ error: 'Not found' });
       const meta = await resolveMeta(req.url).catch(() => null);
-      const html = template.replace('<!--SERVER_META-->', meta ? metaToHtml(meta) : '');
+      // A page with its own metadata replaces the default <title> instead of adding a second one.
+      const html = meta
+        ? template.replace(/<title>.*?<\/title>/, '').replace('<!--SERVER_META-->', metaToHtml(meta))
+        : template.replace('<!--SERVER_META-->', '');
       return reply.type('text/html').send(html);
     });
   } else {

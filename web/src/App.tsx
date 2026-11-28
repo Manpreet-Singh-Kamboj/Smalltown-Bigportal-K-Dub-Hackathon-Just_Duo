@@ -1,5 +1,6 @@
 import { Link, Route, Routes } from 'react-router-dom';
-import { useModules, useSession } from '@web-platform';
+import { CookieBanner, useModules, useSession } from '@web-platform';
+import { BusinessPage } from './core/BusinessPage';
 import { Home } from './core/Home';
 import { Login } from './core/Login';
 
@@ -32,12 +33,14 @@ export function App() {
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/login" element={<Login />} />
+          <Route path="/business/:id" element={<BusinessPage />} />
           {modules.flatMap((m) => m.routes).map((r) => (
             <Route key={r.path} path={r.path} element={r.element} />
           ))}
           <Route path="*" element={<main><h1>Page not found</h1><Link to="/">Back to the home page</Link></main>} />
         </Routes>
       </div>
+      <CookieBanner />
     </>
   );
 }

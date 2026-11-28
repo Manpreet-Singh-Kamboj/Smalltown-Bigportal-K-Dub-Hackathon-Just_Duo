@@ -15,6 +15,7 @@ const publicBase = () => optional('PUBLIC_BASE_URL', 'http://localhost:5173').re
 const listQuery = z.object({
   q: z.string().trim().max(100).optional(),
   category: z.string().max(50).optional(),
+  open: z.enum(['1']).optional(),
   limit: z.coerce.number().int().min(1).max(60).default(24),
   offset: z.coerce.number().int().min(0).default(0),
 });
@@ -52,19 +53,34 @@ export async function businessRoutes(app: FastifyInstance) {
 
   // Public: anyone can search and browse. Results are alphabetical, so no business is placed
   // above another because of who it is or what it pays (there is no paid placement).
+  // Matching businesses are loaded and filtered in memory because "open now" depends on the
+  // clock and the town's time zone. That is fine for a town (hundreds of listings); a much
+  // larger directory would need this moved into SQL.
   app.get('/api/businesses', async (req) => {
-    const { q, category, limit, offset } = listQuery.parse(req.query);
+    const { q, category, open, limit, offset } = listQuery.parse(req.query);
     const terms = (q ?? '').toLowerCase().split(/\s+/).filter(Boolean).slice(0, 6);
     const where = and(
       isNull(businesses.deletedAt),
       category ? eq(businesses.category, category) : undefined,
       ...terms.map((t) => ilike(businesses.searchText, `%${escapeLike(t)}%`)),
     );
-    const [rows, [{ total }]] = await Promise.all([
-      db.select({ data: businesses.data }).from(businesses).where(where).orderBy(asc(businesses.name)).limit(limit).offset(offset),
-      db.select({ total: sql<number>`count(*)::int` }).from(businesses).where(where),
-    ]);
-    return { total, businesses: rows.map((r) => summary(r.data as BusinessRecord)) };
+    const rows = await db.select({ data: businesses.data }).from(businesses).where(where).orderBy(asc(businesses.name));
+    const all = rows.map((r) => summary(r.data as BusinessRecord));
+    const matching = open ? all.filter((b) => b.now.open === true) : all;
+    return {
+      total: matching.length,
+      openCount: all.filter((b) => b.now.open === true).length,
+      businesses: matching.slice(offset, offset + limit),
+    };
+  });
+
+  app.get('/api/town/summary', async () => {
+    const rows = await db.select({ data: businesses.data }).from(businesses).where(isNull(businesses.deletedAt));
+    const now = new Date();
+    return {
+      total: rows.length,
+      openNow: rows.filter((r) => openStatus(r.data as never, now).open === true).length,
+    };
   });
 
   app.get('/api/businesses/:id', async (req, reply) => {

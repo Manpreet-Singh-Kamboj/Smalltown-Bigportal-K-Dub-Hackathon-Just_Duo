@@ -2,3 +2,4 @@
 export { api, ApiError } from './api';
 export { SessionProvider, useSession, type SessionUser } from './session';
 export { ModuleProvider, useModules, Slot, type ModuleWeb } from './modules';
+export { track, CookieBanner } from './tracking';
