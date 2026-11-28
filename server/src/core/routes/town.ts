@@ -25,7 +25,7 @@ export async function townRoutes(app: FastifyInstance) {
     const town = readJson<Record<string, unknown>>('town.json', {});
     const notices = readJson<Notice[]>('notices.json', [])
       .sort((a, b) => b.issued.localeCompare(a.issued))
-      .slice(0, 4);
+      .slice(0, 8);
     const news = readJson<{ outlets: { id: string; name: string; website: string }[]; stories: Story[] }>('news.json', { outlets: [], stories: [] });
     const outlets = new Map(news.outlets.map((o) => [o.id, o]));
     const stories = news.stories

@@ -15,7 +15,8 @@ export interface BusinessRecord {
 }
 
 export function searchTextOf(b: BusinessRecord) {
-  return [b.name, b.subcategory, b.description, ...(b.tags ?? [])]
+  const where = b.address as { neighbourhood?: string; street?: string } | undefined;
+  return [b.name, b.subcategory, b.description, ...(b.tags ?? []), where?.neighbourhood?.replace(/-/g, ' '), where?.street]
     .filter(Boolean)
     .join(' ')
     .toLowerCase();
