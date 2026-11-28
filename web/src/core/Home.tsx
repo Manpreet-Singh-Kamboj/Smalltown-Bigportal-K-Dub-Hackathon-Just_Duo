@@ -5,7 +5,7 @@ import { BusinessCard, prettyDate, prettyPlace } from './components';
 import { Rail } from './Rail';
 import type { BusinessSummary } from './types';
 
-interface Place { id: string; name: string; kind: string; landmark: boolean; description: string; address?: { neighbourhood?: string } }
+interface Place { id: string; name: string; kind: string; landmark: boolean; description: string; accessible?: string; capacity?: number | null; address?: { neighbourhood?: string } }
 interface TownInfo {
   name: string; province: string; nickname: string; summary: string; population: number; founded: number;
   neighbourhoods: { id: string; name: string; streets: string[] }[];
@@ -89,11 +89,11 @@ export function Home() {
         {cats.length > 0 && (
           <section className="cat-strip" aria-labelledby="cats-h">
             <h2 id="cats-h" className="plain-h">Find what you need</h2>
-            <ul className="cat-grid">
-              {cats.map((c) => (
-                <li key={c.id}><Link className="cat-tile" to={`/directory?category=${c.id}`}><strong>{c.name}</strong><span>{c.count} places</span></Link></li>
+            <Rail label="Categories" className="cats">
+              {cats.map((c, i) => (
+                <li key={c.id}><Link className={`cat-tile tone-${i % 4}`} to={`/directory?category=${c.id}`}><strong>{c.name}</strong><span>{c.count} places</span></Link></li>
               ))}
-            </ul>
+            </Rail>
           </section>
         )}
 
@@ -220,14 +220,20 @@ export function Home() {
 
         {town && (
           <section aria-labelledby="places-h">
-            <h2 id="places-h">Places worth knowing</h2>
+            <h2 id="places-h">Landmarks and public places</h2>
+            <p className="muted">Every public place on the town's list, landmarks first.</p>
             <Rail label="Landmarks and public places" className="places">
-              {town.places.filter((p) => p.landmark).map((p) => (
+              {[...town.places].sort((x, y) => Number(y.landmark) - Number(x.landmark)).map((p) => (
                 <li key={p.id} className={`place kind-${p.kind}`}>
-                  <span className="tag">{p.kind}</span>
+                  <span className="tag">{p.landmark && p.kind !== 'landmark' ? `landmark, ${p.kind}` : p.kind}</span>
                   <h3>{p.name}</h3>
                   <p>{p.description}</p>
-                  {p.address?.neighbourhood && <p className="muted">{prettyPlace(p.address.neighbourhood)}</p>}
+                  <p className="facts-line">
+                    {p.address?.neighbourhood && <span>{prettyPlace(p.address.neighbourhood)}</span>}
+                    {p.accessible === 'yes' && <span>Step-free access</span>}
+                    {p.accessible === 'limited' && <span>Limited access</span>}
+                    {p.capacity ? <span>Holds about {p.capacity.toLocaleString('en-CA')}</span> : null}
+                  </p>
                 </li>
               ))}
             </Rail>
@@ -256,7 +262,7 @@ export function Home() {
             <ul className="hood-grid">
               {town.neighbourhoods.map((n, i) => (
                 <li key={n.id}>
-                  <Link className={`hood hood-${i % 6}`} to={`/directory?q=${encodeURIComponent(n.name)}`}>
+                  <Link className={`hood hood-${i % 6} pos-${i % 6}`} to={`/directory?q=${encodeURIComponent(n.name)}`}>
                     <strong>{n.name}</strong>
                     <span>{n.streets.slice(0, 3).join(', ')}{n.streets.length > 3 ? '...' : ''}</span>
                   </Link>
