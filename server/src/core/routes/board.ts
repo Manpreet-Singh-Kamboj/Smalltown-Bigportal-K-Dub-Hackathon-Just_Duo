@@ -49,8 +49,8 @@ export async function boardRoutes(app: FastifyInstance) {
     return out;
   }
 
-  // The board is for signed-in neighbours: approved posts only, newest first.
-  app.get('/api/board', { preHandler: requireSignedIn }, async (req) => {
+  // The board is public: anyone can read approved posts. Only signed-in residents can post, reply or react., newest first.
+  app.get('/api/board', async (req) => {
     const { kind, neighbourhood, q, limit, offset } = z
       .object({
         kind: z.enum(POST_KINDS).optional(),
@@ -109,7 +109,7 @@ export async function boardRoutes(app: FastifyInstance) {
     };
   });
 
-  app.get('/api/board/:id', { preHandler: requireSignedIn }, async (req, reply) => {
+  app.get('/api/board/:id', async (req, reply) => {
     const { id } = idParam.parse(req.params);
     const [row] = await db.select().from(boardPosts).where(and(eq(boardPosts.id, id), isNull(boardPosts.deletedAt)));
     if (!row) return reply.code(404).send({ error: 'Post not found' });
@@ -314,15 +314,25 @@ export async function boardRoutes(app: FastifyInstance) {
     });
     return { ok: true };
   });
-  // Link previews for a shared post. The board is members-only, so the preview says a post exists
-  // and asks people to sign in; it never puts the post's title or text in public HTML.
+  // Link previews and structured data for a post, written into the page by the server.
   registerMeta('/board/:id', async ({ id }) => {
-    const [row] = await db.select({ id: boardPosts.id }).from(boardPosts).where(and(eq(boardPosts.id, id), eq(boardPosts.status, 'approved'), isNull(boardPosts.deletedAt)));
+    const [row] = await db.select().from(boardPosts).where(and(eq(boardPosts.id, id), eq(boardPosts.status, 'approved'), isNull(boardPosts.deletedAt)));
     if (!row) return null;
+    const p = row.data as PostRecord;
+    const url = `${publicBase()}/board/${id}`;
     return {
-      title: 'A post on the Fergie community board',
-      description: 'The community board is for people who live in Fergie. Sign in to read this post.',
-      canonicalUrl: `${publicBase()}/board/${id}`,
+      title: `${p.title} | Fergie community board`,
+      description: p.body.slice(0, 200),
+      canonicalUrl: url,
+      jsonLd: {
+        '@context': 'https://schema.org',
+        '@type': 'DiscussionForumPosting',
+        '@id': url,
+        headline: p.title,
+        text: p.body,
+        datePublished: p.created,
+        url,
+      },
     };
   });
 }

@@ -37,7 +37,7 @@ export function App() {
         <div id="site-menu" className={`site-menu${menuOpen ? ' open' : ''}`}>
           <nav aria-label="Main">
             <NavLink to="/directory">Shops and services</NavLink>
-            {user && <NavLink to="/board">Community board</NavLink>}
+            <NavLink to="/board">Community board</NavLink>
             <NavLink to="/groups">Groups</NavLink>
             {modules.flatMap((m) => m.nav).map((n) => (
               <NavLink key={n.to} to={n.to}>{n.label}</NavLink>
@@ -67,9 +67,9 @@ export function App() {
           <Route path="/admin" element={<Admin />} />
           <Route path="/groups" element={<Groups />} />
           <Route path="/makers" element={<Navigate to="/directory?view=makers" replace />} />
-          <Route path="/board" element={<MembersOnly><Board /></MembersOnly>} />
+          <Route path="/board" element={<Board />} />
           <Route path="/board/new" element={<MembersOnly><BoardNew /></MembersOnly>} />
-          <Route path="/board/:id" element={<MembersOnly><BoardPost /></MembersOnly>} />
+          <Route path="/board/:id" element={<BoardPost />} />
           {modules.flatMap((m) => m.routes).map((r) => (
             <Route key={r.path} path={r.path} element={r.element} />
           ))}

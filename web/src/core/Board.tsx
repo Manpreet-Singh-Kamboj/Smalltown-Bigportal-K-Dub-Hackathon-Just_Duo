@@ -32,15 +32,15 @@ function Kind({ kind }: { kind: string }) {
   return <span className={`kind kind-${kind}`}>{KINDS[kind] ?? kind}</span>;
 }
 
-/** The board is for neighbours who have signed in. Visitors are asked to sign in first. */
+/** Anyone can read the board. Writing a post needs an account, so visitors are asked to sign in first. */
 export function MembersOnly({ children }: { children: ReactNode }) {
   const { user, loading } = useSession();
   if (loading) return <main aria-busy="true"><p>Loading...</p></main>;
   if (!user) {
     return (
       <main>
-        <h1>Community board</h1>
-        <p className="lead">The community board is for people who live in Fergie. Sign in to read it and to post.</p>
+        <h1>Write a post</h1>
+        <p className="lead">Only signed-in residents can post to the community board. Everyone can read it. <Link to="/board">Back to the board</Link>.</p>
         <p><Link className="button" to="/login">Sign in</Link></p>
       </main>
     );

@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { api, Slot, useModules, useSession } from '@web-platform';
+import { api, Slot, useModules } from '@web-platform';
 import { BusinessCard, prettyDate, prettyPlace } from './components';
 import { Rail } from './Rail';
 import type { BusinessSummary } from './types';
@@ -103,7 +103,6 @@ function NewsStage({ stories }: { stories: Story[] }) {
 export function Home() {
   const navigate = useNavigate();
   const modules = useModules();
-  const { user } = useSession();
   const [data, setData] = useState<{ town: TownInfo; notices: Notice[]; stories: Story[]; photos: Photo[] } | null>(null);
   const [summary, setSummary] = useState<{ total: number; openNow: number } | null>(null);
   const [open, setOpen] = useState<BusinessSummary[]>([]);
@@ -143,7 +142,7 @@ export function Home() {
           </form>
           <nav className="hero-links" aria-label="Quick links">
             <Link className="button" to="/directory">Shops and services</Link>
-            {user && <Link className="button" to="/board">Community board</Link>}
+            <Link className="button" to="/board">Community board</Link>
             {modules.flatMap((m) => m.nav).map((n) => <Link key={n.to} className="button" to={n.to}>{n.label}</Link>)}
           </nav>
           <ul className="hero-stats">
@@ -244,7 +243,7 @@ export function Home() {
           <section aria-labelledby="news-h">
             <div className="section-head">
               <h2 id="news-h">What's happening</h2>
-              {user && <Link to="/board">More from neighbours on the community board</Link>}
+              <Link to="/board">More from neighbours on the community board</Link>
             </div>
             <div className="tabs" role="tablist" aria-label="Town notices and local news">
               <button role="tab" id="tab-notices" aria-selected={tab === 'notices'} aria-controls="panel-notices" className={`chip${tab === 'notices' ? ' on' : ''}`} onClick={() => setTab('notices')}>From the town office</button>
@@ -278,7 +277,7 @@ export function Home() {
           <div>
             <h3>Live here?</h3>
             <p>Post to the community board, flag a mistake or offer a hand to a neighbour.</p>
-            {user ? <Link to="/board">Open the board</Link> : <Link to="/login">Sign in to join the board</Link>}
+            <Link to="/board">Open the board</Link>
           </div>
           <div>
             <h3>Run a business?</h3>
