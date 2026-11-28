@@ -7,6 +7,7 @@ import { Home } from './core/Home';
 import { Login } from './core/Login';
 import { MyBusiness } from './core/MyBusiness';
 import { Admin } from './core/Admin';
+import { Board, BoardNew, BoardPost } from './core/Board';
 
 export function App() {
   const modules = useModules();
@@ -34,6 +35,7 @@ export function App() {
         <div id="site-menu" className={`site-menu${menuOpen ? ' open' : ''}`}>
           <nav aria-label="Main">
             <NavLink to="/directory">Shops and services</NavLink>
+            <NavLink to="/board">Community board</NavLink>
             {modules.flatMap((m) => m.nav).map((n) => (
               <NavLink key={n.to} to={n.to}>{n.label}</NavLink>
             ))}
@@ -60,6 +62,9 @@ export function App() {
           <Route path="/business/:id" element={<BusinessPage />} />
           <Route path="/my-business" element={<MyBusiness />} />
           <Route path="/admin" element={<Admin />} />
+          <Route path="/board" element={<Board />} />
+          <Route path="/board/new" element={<BoardNew />} />
+          <Route path="/board/:id" element={<BoardPost />} />
           {modules.flatMap((m) => m.routes).map((r) => (
             <Route key={r.path} path={r.path} element={r.element} />
           ))}

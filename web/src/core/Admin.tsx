@@ -18,6 +18,9 @@ interface QueueItem {
   decidedAt: string | null;
   decisionNote: string | null;
   details: string | null;
+  postId: string | null;
+  snapshot: string | null;
+  reasons: Record<string, number> | null;
   image: { url: string; as?: string } | null;
   changes: { field: string; current: unknown; proposed: unknown }[] | null;
 }
@@ -125,9 +128,11 @@ function Queue() {
                 <strong>{i.label}</strong> from {i.submittedBy}, {prettyDateTime(i.submittedAt)}
               </p>
               <h3>
-                {i.entityType === 'business' && i.entityName ? <Link to={`/business/${i.entityId}`}>{i.entityName}</Link> : `${i.entityType} ${i.entityId}`}
+                {i.entityType === 'business' && i.entityName ? <Link to={`/business/${i.entityId}`}>{i.entityName}</Link> : i.postId ? <Link to={`/board/${i.postId}`}>{i.type === 'board_post' ? 'Read the post' : 'See the thread'}</Link> : `${i.entityType} ${i.entityId}`}
               </h3>
               {i.details && <p>&ldquo;{i.details}&rdquo;</p>}
+              {i.snapshot && <p>Reported text: &ldquo;{i.snapshot}&rdquo;</p>}
+              {i.reasons && <p className="muted">Reasons: {Object.entries(i.reasons).map(([k, n]) => `${k.replace(/_/g, ' ')} (${n})`).join(', ')}</p>}
               {i.image && <img className="queue-image" src={i.image.url} alt="The image that was offered" />}
               {i.changes && (
                 <table className="data">

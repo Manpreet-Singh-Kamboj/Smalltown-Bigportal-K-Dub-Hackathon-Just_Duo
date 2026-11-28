@@ -15,6 +15,13 @@
       "when": 1795830690006,
       "tag": "0001_chemical_purple_man",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1795855908602,
+      "tag": "0002_worried_blindfold",
+      "breakpoints": true
     }
   ]
 }

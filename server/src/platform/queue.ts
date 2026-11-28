@@ -11,8 +11,8 @@ export interface QueueTypeHandler {
   /** Shown to the admin, e.g. "Business claim". */
   label: string;
   /** Apply the change. Use applyChange(..., tx) so it is logged in the same transaction. */
-  onApprove(tx: Tx, item: QueueItem, admin: Actor): Promise<void>;
-  onReject?(tx: Tx, item: QueueItem, admin: Actor): Promise<void>;
+  onApprove(tx: Tx, item: QueueItem, admin: Actor, note?: string): Promise<void>;
+  onReject?(tx: Tx, item: QueueItem, admin: Actor, note?: string): Promise<void>;
 }
 
 const types = new Map<string, QueueTypeHandler>();

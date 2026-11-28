@@ -132,3 +132,58 @@ export const businessRoles = pgTable(
 
 export type User = typeof users.$inferSelect;
 export type Business = typeof businesses.$inferSelect;
+
+// ---- Community board (C4). `data` holds the full record; the other columns are for queries.
+// Writes go through applyChange() ('board_post' and 'board_reply' entities).
+export const boardPosts = pgTable(
+  'board_posts',
+  {
+    id: text('id').primaryKey(),
+    kind: text('kind').notNull(), // lost_found | road_closure | looking_for | help_offered | event | general
+    status: text('status').notNull(), // pending | approved | rejected
+    neighbourhood: text('neighbourhood'),
+    authorId: uuid('author_id').references(() => users.id),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    data: jsonb('data').notNull(),
+    deletedAt: timestamp('deleted_at', { withTimezone: true }),
+  },
+  (t) => [index('board_posts_status').on(t.status, t.createdAt), index('board_posts_author').on(t.authorId)],
+);
+
+export const boardReplies = pgTable(
+  'board_replies',
+  {
+    id: text('id').primaryKey(),
+    postId: text('post_id').notNull().references(() => boardPosts.id),
+    status: text('status').notNull(), // visible | hidden_pending_review | removed | deleted
+    authorId: uuid('author_id').references(() => users.id),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    data: jsonb('data').notNull(),
+  },
+  (t) => [index('board_replies_post').on(t.postId, t.createdAt)],
+);
+
+// Thanks, helpful, me too. No dislikes. Not run through applyChange: a reaction is not content.
+export const boardReactions = pgTable(
+  'board_reactions',
+  {
+    userId: uuid('user_id').notNull().references(() => users.id),
+    targetKind: text('target_kind').notNull(), // post | reply
+    targetId: text('target_id').notNull(),
+    kind: text('kind').notNull(), // thanks | helpful | me_too
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex('board_reactions_unique').on(t.userId, t.targetKind, t.targetId, t.kind), index('board_reactions_target').on(t.targetKind, t.targetId)],
+);
+
+export const boardReports = pgTable(
+  'board_reports',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    replyId: text('reply_id').notNull().references(() => boardReplies.id),
+    reporterId: uuid('reporter_id').notNull().references(() => users.id),
+    reason: text('reason').notNull(), // spam | off_topic | unkind | personal_info | wrong_info
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex('board_reports_unique').on(t.replyId, t.reporterId)],
+);

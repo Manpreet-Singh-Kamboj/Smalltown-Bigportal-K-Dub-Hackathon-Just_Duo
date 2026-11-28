@@ -40,7 +40,7 @@ export async function adminRoutes(app: FastifyInstance) {
     const labels = queueTypeLabels();
     return {
       items: rows.map((r) => {
-        const payload = r.payload as { details?: string; proposed?: Record<string, unknown>; url?: string; as?: string };
+        const payload = r.payload as { details?: string; proposed?: Record<string, unknown>; url?: string; as?: string; post_id?: string; snapshot?: string; reasons?: Record<string, number> };
         const b = biz.get(r.entityId);
         return {
           id: r.id,
@@ -58,6 +58,9 @@ export async function adminRoutes(app: FastifyInstance) {
           decisionNote: r.decisionNote,
           details: payload.details ?? null,
           image: payload.url ? { url: payload.url, as: payload.as } : null,
+          postId: payload.post_id ?? (r.itemType === 'board_post' ? r.entityId : null),
+          snapshot: payload.snapshot ?? null,
+          reasons: payload.reasons ?? null,
           changes:
             payload.proposed && b
               ? Object.entries(payload.proposed).map(([field, proposed]) => ({ field, current: currentValue(b.data as Record<string, unknown>, field), proposed }))
@@ -79,8 +82,8 @@ export async function adminRoutes(app: FastifyInstance) {
       const handler = getQueueType(item.itemType);
       if (!handler) throw Object.assign(new Error('This kind of item cannot be decided right now, because the part of the site that handles it is switched off'), { statusCode: 409 });
 
-      if (decision === 'approve') await handler.onApprove(tx, item, actor);
-      else await handler.onReject?.(tx, item, actor);
+      if (decision === 'approve') await handler.onApprove(tx, item, actor, note);
+      else await handler.onReject?.(tx, item, actor, note);
 
       await tx
         .update(reviewQueue)
