@@ -240,9 +240,7 @@ table.data th { background: var(--tint); font-family: var(--sign); font-size: 1r
 .post-card h3 a { color: var(--ink); text-decoration: none; }
 .post-card h3 a:hover { color: var(--brick); text-decoration: underline; }
 
-@media (max-width: 40rem) {
-  .site-header { position: static; }
-}
+
 
 /* Town photos: framed prints. 3 columns, first is wide, so 5 photos fill two rows */
 .photo-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5rem; margin-top: 1.2rem; }
@@ -365,12 +363,15 @@ table.data th { background: var(--tint); font-family: var(--sign); font-size: 1r
 .hood-grid li:nth-child(1) .hood strong { font-size: 1.8rem; }
 @media (max-width: 52rem) { .hood-grid { grid-template-columns: 1fr 1fr; } .hood-grid li:nth-child(1) { grid-row: span 1; } }
 @media (max-width: 34rem) { .hood-grid { grid-template-columns: 1fr; } .hood-grid li:nth-child(n) { grid-column: auto; grid-row: auto; } }
-.hood { display: grid; gap: .2rem; width: 100%; height: 100%; padding: 1rem 1.1rem; border-radius: 14px; color: #fff; text-decoration: none; align-content: end; }
-.hood strong { font-family: var(--sign); font-weight: 400; font-size: 1.3rem; }
-.hood span { font-size: .85rem; opacity: .95; }
-.hood:hover { transform: translateY(-2px); box-shadow: var(--press-sm); color: #fff; }
-.hood-0 { background: var(--primary); } .hood-1 { background: var(--river); } .hood-2 { background: var(--brick); }
-.hood-3 { background: var(--heather); } .hood-4 { background: #8a5a14; } .hood-5 { background: #3d5a2a; }
+.hood { position: relative; overflow: hidden; display: grid; gap: .2rem; width: 100%; height: 100%; padding: 1rem 1.1rem; border-radius: 14px; border-bottom: 8px solid var(--primary); background: var(--ink); color: #fff; text-decoration: none; align-content: end; isolation: isolate; }
+.hood img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -2; transition: transform .4s; }
+.hood::before { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, rgba(17, 24, 20, .55) 0%, rgba(17, 24, 20, .9) 100%); }
+.hood strong { font-family: var(--sign); font-weight: 400; font-size: 1.35rem; text-shadow: 0 1px 3px rgba(0, 0, 0, .6); }
+.hood span { font-size: .85rem; }
+.hood:hover { color: #fff; box-shadow: var(--press-sm); }
+.hood:hover img { transform: scale(1.05); }
+.hood-0 { border-bottom-color: var(--accent); } .hood-1 { border-bottom-color: var(--river); } .hood-2 { border-bottom-color: var(--brick); }
+.hood-3 { border-bottom-color: var(--heather); } .hood-4 { border-bottom-color: #c08a2e; } .hood-5 { border-bottom-color: var(--good); }
 
 /* Category tiles in a rail */
 .cats .rail > li { width: 14rem; }
@@ -387,7 +388,20 @@ table.data th { background: var(--tint); font-family: var(--sign); font-size: 1r
 /* Timeline: more room around each marker */
 .timeline .rail { gap: 0; }
 .timeline .rail > li { width: 14.5rem; padding: 0 2.2rem 0 .4rem; gap: .5rem; }
-.timeline .rail > li::before { left: 0; right: 0; top: 11px; }
+.timeline .rail > li::before { left: 0; right: 0; top: 9px; }
 .timeline .dot { order: -1; }
 .timeline .month { padding-left: .1rem; }
 .timeline .what { padding-right: 0; }
+
+/* Header: full row on wide screens, brand + Menu button on phones */
+.site-menu { display: flex; align-items: center; gap: .5rem 1.5rem; flex: 1; flex-wrap: wrap; }
+.menu-toggle { display: none; }
+@media (max-width: 52rem) {
+  .site-header { flex-wrap: wrap; padding: .5rem 1rem; gap: 0; }
+  .menu-toggle { display: inline-flex; margin-left: auto; min-height: 48px; padding: .3rem 1.2rem; box-shadow: var(--press-sm); }
+  .site-menu { display: none; flex: 0 0 100%; flex-direction: column; align-items: stretch; gap: .8rem; padding: .8rem 0 1rem; margin-top: .5rem; border-top: 2px solid var(--ink); }
+  .site-menu.open { display: flex; }
+  .site-header nav { flex-direction: column; gap: .2rem; flex: none; }
+  .site-header nav a { min-height: 48px; font-size: 1.25rem; padding: .5rem .8rem; border-radius: 10px; }
+  .account { justify-content: space-between; padding: .6rem .8rem 0; border-top: 1px dashed var(--ink); flex-wrap: wrap; }
+}

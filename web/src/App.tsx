@@ -1,4 +1,5 @@
-import { Link, NavLink, Route, Routes } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Link, NavLink, Route, Routes, useLocation } from 'react-router-dom';
 import { CookieBanner, useModules, useSession } from '@web-platform';
 import { BusinessPage } from './core/BusinessPage';
 import { Directory } from './core/Directory';
@@ -8,28 +9,36 @@ import { Login } from './core/Login';
 export function App() {
   const modules = useModules();
   const { user, logout } = useSession();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const location = useLocation();
+  useEffect(() => setMenuOpen(false), [location.pathname]);
 
   return (
     <>
       <a className="skip-link" href="#main">Skip to content</a>
       <header className="site-header">
         <Link to="/" className="brand"><span className="brand-mark" aria-hidden="true" />Fergie</Link>
-        <nav aria-label="Main">
-          <NavLink to="/directory">Shops and services</NavLink>
-          {modules.flatMap((m) => m.nav).map((n) => (
-            <NavLink key={n.to} to={n.to}>{n.label}</NavLink>
-          ))}
-          {user?.role === 'admin' && <NavLink to="/admin">Admin</NavLink>}
-        </nav>
-        <div className="account">
-          {user ? (
-            <>
-              <span className="who">{user.displayName}</span>
-              <button className="ghost" onClick={() => void logout()}>Sign out</button>
-            </>
-          ) : (
-            <Link className="button small" to="/login">Sign in</Link>
-          )}
+        <button type="button" className="menu-toggle" aria-expanded={menuOpen} aria-controls="site-menu" onClick={() => setMenuOpen((o) => !o)}>
+          {menuOpen ? 'Close' : 'Menu'}
+        </button>
+        <div id="site-menu" className={`site-menu${menuOpen ? ' open' : ''}`}>
+          <nav aria-label="Main">
+            <NavLink to="/directory">Shops and services</NavLink>
+            {modules.flatMap((m) => m.nav).map((n) => (
+              <NavLink key={n.to} to={n.to}>{n.label}</NavLink>
+            ))}
+            {user?.role === 'admin' && <NavLink to="/admin">Admin</NavLink>}
+          </nav>
+          <div className="account">
+            {user ? (
+              <>
+                <span className="who">{user.displayName}</span>
+                <button className="ghost" onClick={() => void logout()}>Sign out</button>
+              </>
+            ) : (
+              <Link className="button small" to="/login">Sign in</Link>
+            )}
+          </div>
         </div>
       </header>
       <div id="main">

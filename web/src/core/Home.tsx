@@ -34,6 +34,16 @@ function HeroPrints({ photos }: { photos: Photo[] }) {
   );
 }
 
+// Which stand-in photo sits behind each neighbourhood tile, and how it is cropped.
+const HOOD_PHOTOS: Record<string, [string, string]> = {
+  downtown: ['downtown', 'center 30%'],
+  'mill-flats': ['river', 'center 60%'],
+  'north-ward': ['stoneblock', 'center 55%'],
+  'bardsley-corners': ['bridge', 'center 60%'],
+  'orchard-hill': ['autumn', 'center 40%'],
+  rural: ['river', 'left 30%'],
+};
+
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 export function Home() {
@@ -59,6 +69,7 @@ export function Home() {
   }
 
   const town = data?.town;
+  const photoById = Object.fromEntries((data?.photos ?? []).map((p) => [p.id, p]));
   const thisMonth = new Date().getMonth() + 1;
 
   return (
@@ -258,16 +269,20 @@ export function Home() {
         {town && (
           <section aria-labelledby="hoods-h">
             <h2 id="hoods-h">Neighbourhoods</h2>
-            <p className="muted">Pick one to see what is there.</p>
+            <p className="muted">Pick one to see what is there. Backgrounds are the stand-in photos credited above.</p>
             <ul className="hood-grid">
-              {town.neighbourhoods.map((n, i) => (
+              {town.neighbourhoods.map((n, i) => {
+                const photo = photoById[HOOD_PHOTOS[n.id]?.[0] ?? ''];
+                return (
                 <li key={n.id}>
-                  <Link className={`hood hood-${i % 6} pos-${i % 6}`} to={`/directory?q=${encodeURIComponent(n.name)}`}>
+                  <Link className={`hood hood-${i % 6}`} to={`/directory?q=${encodeURIComponent(n.name)}`}>
+                    {photo && <img src={`/${photo.file}`} alt="" loading="lazy" style={{ objectPosition: HOOD_PHOTOS[n.id][1] }} />}
                     <strong>{n.name}</strong>
                     <span>{n.streets.slice(0, 3).join(', ')}{n.streets.length > 3 ? '...' : ''}</span>
                   </Link>
                 </li>
-              ))}
+                );
+              })}
             </ul>
           </section>
         )}
