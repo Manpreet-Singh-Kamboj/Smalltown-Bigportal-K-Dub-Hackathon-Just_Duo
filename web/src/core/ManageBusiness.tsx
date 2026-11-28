@@ -1,10 +1,11 @@
-import { useState } from 'react';
+import { useState, type FormEvent } from 'react';
+import { Link } from 'react-router-dom';
 import { api, apiUpload, ApiError } from '@web-platform';
 import { LogoPlate } from './components';
 import type { BusinessDetail } from './types';
 
 /** Logo and photo tools. Only shown to a verified owner or an admin; the server checks again. */
-export function ManageBusiness({ business: b, onChanged }: { business: BusinessDetail; onChanged: () => void }) {
+export function ManageBusiness({ business: b, as, onChanged }: { business: BusinessDetail; as: 'owner' | 'admin' | null; onChanged: () => void }) {
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
   const [alt, setAlt] = useState('');
@@ -16,8 +17,8 @@ export function ManageBusiness({ business: b, onChanged }: { business: BusinessD
     setBusy(true);
     setMessage('');
     try {
-      await action();
-      setMessage(done);
+      const res = (await action()) as { queued?: boolean } | undefined;
+      setMessage(res?.queued ? 'Sent to an admin for review.' : done);
       onChanged();
     } catch (e) {
       setMessage(e instanceof ApiError ? e.message : 'That did not work. Try again.');
@@ -47,9 +48,15 @@ export function ManageBusiness({ business: b, onChanged }: { business: BusinessD
   }
 
   return (
-    <section className="manage" aria-labelledby="manage-h">
-      <h2 id="manage-h">Manage your page</h2>
-      <p>You can see this because you run this business. Changes show on the page straight away and are saved in its history.</p>
+    <section className="manage" id="manage" aria-labelledby="manage-h">
+      <h2 id="manage-h">{as === 'admin' ? 'Admin tools for this page' : 'Manage your page'}</h2>
+      {as === 'admin' ? (
+        <p><strong>You are editing as a town admin, not as the owner.</strong> Use this to fix mistakes or problems. Every change is logged with your name and can be undone from the <Link to="/admin">admin page</Link>.</p>
+      ) : (
+        <p>You can see this because you are the verified owner. Changes show on the page straight away and are saved in its history.</p>
+      )}
+
+      <EditDetails business={b} as={as} onChanged={onChanged} />
 
       <h3>Logo</h3>
       <div className="row">
@@ -122,5 +129,88 @@ export function ManageBusiness({ business: b, onChanged }: { business: BusinessD
 
       <p role="status" aria-live="polite">{message}</p>
     </section>
+  );
+}
+
+const DAYS: [string, string][] = [['mon', 'Monday'], ['tue', 'Tuesday'], ['wed', 'Wednesday'], ['thu', 'Thursday'], ['fri', 'Friday'], ['sat', 'Saturday'], ['sun', 'Sunday']];
+
+const spansToText = (spans?: [string, string][]) => (spans?.length ? spans.map(([o, c]) => `${o}-${c}`).join(', ') : 'closed');
+
+/** "9:00-17:00, 18:00-20:00" or "closed" -> [["09:00","17:00"], ...]. Returns null if it can't be read. */
+function textToSpans(text: string): [string, string][] | null {
+  const t = text.trim().toLowerCase();
+  if (t === '' || t === 'closed') return [];
+  const out: [string, string][] = [];
+  for (const part of t.split(',')) {
+    const m = part.trim().match(/^(\d{1,2}):(\d{2})\s*-\s*(\d{1,2}):(\d{2})$/);
+    if (!m) return null;
+    out.push([`${m[1].padStart(2, '0')}:${m[2]}`, `${m[3].padStart(2, '0')}:${m[4]}`]);
+  }
+  return out;
+}
+
+/** The facts an owner can change. Only what was changed is sent. */
+function EditDetails({ business: b, as, onChanged }: { business: BusinessDetail; as: 'owner' | 'admin' | null; onChanged: () => void }) {
+  const [message, setMessage] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  async function save(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const f = new FormData(e.currentTarget);
+    const get = (k: string) => String(f.get(k) ?? '').trim();
+    const fields: Record<string, unknown> = {};
+    const same = (k: string, was: unknown) => get(k) !== String(was ?? '');
+    if (same('description', b.description)) fields.description = get('description');
+    if (same('phone', b.phone)) fields.phone = get('phone');
+    if (same('website', b.website)) fields.website = get('website');
+    if (same('booking_url', b.booking_url)) fields.booking_url = get('booking_url');
+    if (same('hours_note', b.hours_note)) fields.hours_note = get('hours_note');
+    if (same('owner_text', b.owner_content?.text)) fields.owner_text = get('owner_text');
+
+    const hours: Record<string, [string, string][]> = {};
+    for (const [day, name] of DAYS) {
+      const text = get(`hours_${day}`);
+      if (text === spansToText(b.hours?.[day])) continue;
+      const spans = textToSpans(text);
+      if (!spans) return setMessage(`${name}: write times like 09:00-17:00, or "closed".`);
+      hours[day] = spans;
+    }
+    if (Object.keys(hours).length) fields.hours = hours;
+    if (Object.keys(fields).length === 0) return setMessage('You have not changed anything yet.');
+
+    setBusy(true);
+    setMessage('');
+    try {
+      await api(`/api/businesses/${b.id}/edit`, { method: 'POST', body: { fields } });
+      setMessage('Saved. The page is updated.');
+      onChanged();
+    } catch (err) {
+      setMessage(err instanceof ApiError ? err.message : 'That did not work. Try again.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <details open={as === 'owner'}>
+      <summary><strong>Edit details and hours</strong></summary>
+      <form onSubmit={save} className="stack" key={b.last_updated ?? 'x'}>
+        <label>Description<textarea name="description" rows={3} maxLength={600} defaultValue={b.description ?? ''} /></label>
+        <label>Note from the owner<textarea name="owner_text" rows={3} maxLength={1000} defaultValue={b.owner_content?.text ?? ''} /></label>
+        <label>Phone<input name="phone" type="text" maxLength={30} defaultValue={b.phone ?? ''} /></label>
+        <label>Website<input name="website" type="url" maxLength={200} defaultValue={b.website ?? ''} placeholder="https://" /></label>
+        <label>Booking link<input name="booking_url" type="url" maxLength={200} defaultValue={b.booking_url ?? ''} placeholder="https://" /></label>
+        <label>Note about hours<input name="hours_note" type="text" maxLength={300} defaultValue={b.hours_note ?? ''} /></label>
+        <fieldset>
+          <legend>Opening hours</legend>
+          <p className="muted">24-hour times like 09:00-17:00. Two parts of a day: 09:00-12:00, 13:00-17:00. Write closed for a closed day.</p>
+          {DAYS.map(([day, name]) => (
+            <label key={day}>{name}<input name={`hours_${day}`} type="text" defaultValue={spansToText(b.hours?.[day])} /></label>
+          ))}
+        </fieldset>
+        <button type="submit" disabled={busy}>Save changes</button>
+        <p role="status" aria-live="polite">{message}</p>
+      </form>
+    </details>
   );
 }

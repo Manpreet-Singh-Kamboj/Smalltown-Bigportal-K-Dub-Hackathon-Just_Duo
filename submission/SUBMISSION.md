@@ -152,3 +152,12 @@ If judges can't reach it from this file, they can't judge it.
 - Uploads: JPEG, PNG or WebP, up to 5 MB, file contents checked against the type, on the server. The image bucket is created with `npm run storage:setup`.
 - Not built yet: photos from people who are not verified owners should go to the review queue. For now the server refuses them (403).
 - Not built yet: choosing the number of grid columns for the gallery.
+
+## Claims, edits and the review queue (decisions)
+- A signed-in resident can claim a page. The page then says "pending" (logged through `applyChange`) and an item waits in the queue. Approving makes them the verified owner; rejecting returns the page to "unclaimed" unless someone else is still waiting.
+- Verified owners edit their own page and it goes live at once. Everyone else's edits wait as suggestions. Residents need to say how they know, and they can have at most 3 items waiting per page.
+- Admins can edit any page too. This is a moderation override, labelled "Admin tools", logged as `admin_edit` and can be undone.
+- The admin page has the queue (with before and after for suggested changes) and the change history with rollback. Rollback needs a reason, warns if the record changed since, and never deletes history.
+- Queue items from a part of the site that is switched off (events, creators' works, reported replies until the board is built) are listed but cannot be decided.
+- Approving a "request to remove" soft-deletes the listing; a rollback restores it.
+- Not built: erasing a person's details from old log snapshots.

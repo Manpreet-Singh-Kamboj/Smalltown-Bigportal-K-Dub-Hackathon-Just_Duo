@@ -4,7 +4,11 @@ import { z } from 'zod';
 import { applyChange, type Json } from '../../platform/changelog';
 import { requireSignedIn } from '../../platform/http';
 import { saveImage, StorageError } from '../../platform/storage/storage';
+import { and, eq, count, inArray } from 'drizzle-orm';
+import { getDb } from '../../platform/database';
 import { managerRole } from '../businesses/access';
+import { applyFields, editSchema, flatten, SOURCE_LABELS } from '../businesses/edit';
+import { businessRoles, businesses, reviewQueue } from '../db/schema';
 
 const MAX_GALLERY = 12;
 const idParam = z.object({ id: z.string().max(100) });
@@ -38,11 +42,118 @@ async function readUpload(req: FastifyRequest) {
 
 /** Owners and admins manage the logo and the photo gallery of a business page. */
 export async function ownerRoutes(app: FastifyInstance) {
+  // "My business": pages this person runs (verified only), and claims still waiting for an admin.
+  app.get('/api/me/businesses', { preHandler: requireSignedIn }, async (req) => {
+    const db = getDb();
+    const mine = await db
+      .select({ id: businesses.id, name: businesses.name, category: businesses.category, role: businessRoles.role })
+      .from(businessRoles)
+      .innerJoin(businesses, eq(businesses.id, businessRoles.businessId))
+      .where(and(eq(businessRoles.userId, req.user!.id), inArray(businessRoles.role, ['owner', 'manager']), eq(businesses.claimStatus, 'verified')));
+    const waiting = await db
+      .select({ id: businesses.id, name: businesses.name, category: businesses.category })
+      .from(reviewQueue)
+      .innerJoin(businesses, eq(businesses.id, reviewQueue.entityId))
+      .where(and(eq(reviewQueue.itemType, 'claim'), eq(reviewQueue.submittedBy, req.user!.id), eq(reviewQueue.status, 'pending')));
+    return { businesses: mine, pendingClaims: waiting };
+  });
+
   // Does the signed-in person manage this business? The page uses it to show the manage tools.
   app.get('/api/businesses/:id/mine', async (req) => {
     const { id } = idParam.parse(req.params);
     const as = await managerRole(req.user, id);
-    return { canEdit: as !== null, as };
+    let myClaim: 'pending' | null = null;
+    if (req.user) {
+      const [row] = await getDb()
+        .select({ id: reviewQueue.id })
+        .from(reviewQueue)
+        .where(and(eq(reviewQueue.itemType, 'claim'), eq(reviewQueue.entityId, id), eq(reviewQueue.submittedBy, req.user.id), eq(reviewQueue.status, 'pending')));
+      if (row) myClaim = 'pending';
+    }
+    return { canEdit: as !== null, as, myClaim };
+  });
+
+  /** Puts something in front of an admin. People can have at most 3 waiting items per business. */
+  async function submit(req: FastifyRequest, itemType: string, payload: Record<string, unknown>) {
+    const { id } = idParam.parse(req.params);
+    const db = getDb();
+    const [exists] = await db.select({ id: businesses.id }).from(businesses).where(eq(businesses.id, id));
+    if (!exists) throw Object.assign(new Error('Business not found'), { statusCode: 404 });
+    const [{ n }] = await db
+      .select({ n: count() })
+      .from(reviewQueue)
+      .where(and(eq(reviewQueue.entityId, id), eq(reviewQueue.submittedBy, req.user!.id), eq(reviewQueue.status, 'pending')));
+    if (n >= 3) throw Object.assign(new Error('You already have 3 items waiting for review on this page. Please wait for an admin.'), { statusCode: 429 });
+    const [item] = await db
+      .insert(reviewQueue)
+      .values({
+        itemType,
+        entityType: 'business',
+        entityId: id,
+        payload: { kind: itemType, business_id: id, submitted: new Date().toISOString(), status: 'pending', ...payload },
+        submittedBy: req.user!.id,
+      })
+      .returning();
+    return item;
+  }
+
+  const details = z.object({ details: z.string().trim().min(3, 'Tell us a little more').max(500) });
+
+  // A resident asks to become the owner. The page says "pending" until an admin decides.
+  app.post('/api/businesses/:id/claim', { preHandler: requireSignedIn }, async (req) => {
+    const { id } = idParam.parse(req.params);
+    const { details: why } = details.parse(req.body);
+    if (await managerRole(req.user, id)) throw Object.assign(new Error('You already manage this page'), { statusCode: 409 });
+    const [b] = await getDb().select({ status: businesses.claimStatus }).from(businesses).where(eq(businesses.id, id));
+    if (!b) throw Object.assign(new Error('Business not found'), { statusCode: 404 });
+    if (b.status === 'verified') throw Object.assign(new Error('This page already has a verified owner'), { statusCode: 409 });
+    const [mine] = await getDb()
+      .select({ id: reviewQueue.id })
+      .from(reviewQueue)
+      .where(and(eq(reviewQueue.itemType, 'claim'), eq(reviewQueue.entityId, id), eq(reviewQueue.submittedBy, req.user!.id), eq(reviewQueue.status, 'pending')));
+    if (mine) throw Object.assign(new Error('You already asked to claim this page'), { statusCode: 409 });
+
+    const item = await submit(req, 'claim', { details: why });
+    await applyChange({
+      entityType: 'business',
+      entityId: id,
+      actor: { id: req.user!.id, role: req.user!.role },
+      source: 'claim_submitted',
+      queueItemId: item.id,
+      reason: 'Someone asked to claim this page',
+      change: (before) => {
+        const claim = (before?.claim as { status?: string } | undefined) ?? {};
+        if (!before || claim.status === 'pending') return before;
+        return { ...before, claim: { status: 'pending', owner_user_id: null } };
+      },
+    });
+    return { ok: true };
+  });
+
+  // Owners and admins: goes live now. Everyone else: goes to the queue as a suggestion.
+  const editBody = z.object({ fields: editSchema, details: z.string().trim().max(500).optional() });
+  app.post('/api/businesses/:id/edit', { preHandler: requireSignedIn }, async (req) => {
+    const { id } = idParam.parse(req.params);
+    const { fields, details: why } = editBody.parse(req.body);
+    const flat = flatten(fields);
+    if (Object.keys(flat).length === 0) throw Object.assign(new Error('Change at least one thing'), { statusCode: 400 });
+    const as = await managerRole(req.user, id);
+
+    if (as) {
+      await manage(req, 'Details edited', (b) => applyFields(b, flat, as === 'admin' ? SOURCE_LABELS.admin : SOURCE_LABELS.owner));
+      return { ok: true, live: true };
+    }
+    if ('owner_text' in flat) throw Object.assign(new Error('Only the verified owner can write the owner note'), { statusCode: 403 });
+    if (!why || why.length < 3) throw Object.assign(new Error('Tell us how you know, so an admin can check it'), { statusCode: 400 });
+    await submit(req, 'edit', { details: why, proposed: flat });
+    return { ok: true, live: false };
+  });
+
+  // "This looks wrong." Anyone signed in can flag; an admin reads it.
+  app.post('/api/businesses/:id/flag', { preHandler: requireSignedIn }, async (req) => {
+    const { details: why } = details.parse(req.body);
+    await submit(req, 'correction_flag', { details: why });
+    return { ok: true };
   });
 
   /** Shared by every route below: check the role, then change the record through applyChange. */
@@ -68,10 +179,12 @@ export async function ownerRoutes(app: FastifyInstance) {
 
   app.post('/api/businesses/:id/logo', { preHandler: requireSignedIn }, async (req) => {
     const { id } = idParam.parse(req.params);
-    if (!(await managerRole(req.user, id)))
-      throw Object.assign(new Error('Only a verified owner or an admin can do that'), { statusCode: 403 });
     const { data, contentType } = await readUpload(req);
     const { key, url } = await saveImage({ folder: `business-${id}`, data, contentType });
+    if (!(await managerRole(req.user, id))) {
+      await submit(req, 'business_image', { as: 'logo', url, key, details: 'Offered a logo' });
+      return { ok: true, queued: true };
+    }
     await manage(req, 'Logo uploaded', (b) => ({ ...b, logo: { url, key }, ...stamp(b, 'logo') }));
     return { ok: true, url };
   });
@@ -83,10 +196,12 @@ export async function ownerRoutes(app: FastifyInstance) {
 
   app.post('/api/businesses/:id/images', { preHandler: requireSignedIn }, async (req) => {
     const { id } = idParam.parse(req.params);
-    if (!(await managerRole(req.user, id)))
-      throw Object.assign(new Error('Only a verified owner or an admin can do that'), { statusCode: 403 });
     const { data, contentType, alt } = await readUpload(req);
     const { key, url } = await saveImage({ folder: `business-${id}`, data, contentType });
+    if (!(await managerRole(req.user, id))) {
+      await submit(req, 'business_image', { as: 'gallery', url, key, alt, details: 'Offered a photo' });
+      return { ok: true, queued: true };
+    }
     const image: GalleryImage = { id: randomUUID(), url, key, alt };
     await manage(req, 'Photo added', (b) => {
       const list = gallery(b);

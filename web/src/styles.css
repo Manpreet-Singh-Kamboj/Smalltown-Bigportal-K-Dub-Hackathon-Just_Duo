@@ -435,3 +435,21 @@ table.data th { background: var(--tint); font-family: var(--sign); font-size: 1r
 .manage .tools button { min-height: 44px; padding: .2rem .7rem; font-size: .95rem; box-shadow: none; }
 
 .card-status { margin: .4rem 0 .3rem; }
+
+/* Claim, suggest and admin screens */
+.help-box { background: var(--tint); border: 1px solid var(--line); border-radius: var(--radius); padding: .6rem 1.4rem 1.2rem; margin: 2rem 0; }
+.help-box details, .manage details { margin: .8rem 0; }
+.help-box summary, .manage summary { cursor: pointer; font-family: var(--sign); font-size: 1.15rem; min-height: 44px; display: flex; align-items: center; }
+.stack { display: grid; gap: .8rem; max-width: 40rem; }
+.stack label { display: grid; gap: .25rem; }
+.tabs { display: flex; gap: .6rem; margin: 1rem 0; flex-wrap: wrap; }
+.queue { list-style: none; padding: 0; display: grid; gap: 1rem; }
+.queue-item h3 { margin: .2rem 0 .6rem; }
+.queue-image { max-width: 16rem; border-radius: 12px; border: 2px solid var(--ink); display: block; margin: .5rem 0; }
+.queue .row { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; margin-top: .8rem; }
+.queue td.clip { max-width: 18rem; overflow-wrap: anywhere; }
+.my-list { list-style: none; padding: 0; display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr)); }
+.my-card { overflow: hidden; }
+.my-card .card-banner { min-height: 4rem; }
+.row { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; margin: .6rem 0; }
+.my-card h2 { margin-top: .4rem; border-bottom: 0; font-size: 1.5rem; padding-bottom: 0; }

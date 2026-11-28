@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { api, ApiError, Slot, track } from '@web-platform';
 import { DoorSign, LogoPlate, categoryLook, prettyDate, prettyPlace } from './components';
 import { ManageBusiness } from './ManageBusiness';
+import { PublicActions } from './PublicActions';
 import type { BusinessDetail, OpenStatus } from './types';
 
 const DAYS: [string, string][] = [
@@ -40,7 +41,10 @@ export function BusinessPage() {
   const { id } = useParams();
   const [data, setData] = useState<{ business: BusinessDetail; now: OpenStatus; people: { name: string; role: string }[] } | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [canEdit, setCanEdit] = useState(false);
+  const [mine, setMine] = useState<{ canEdit: boolean; as: 'owner' | 'admin' | null; myClaim: 'pending' | null }>({ canEdit: false, as: null, myClaim: null });
+  const canEdit = mine.canEdit;
+  const loadMine = () =>
+    api<typeof mine>(`/api/businesses/${id}/mine`).then(setMine).catch(() => setMine({ canEdit: false, as: null, myClaim: null }));
 
   const reload = () =>
     api<typeof data>(`/api/businesses/${id}`).then((d) => {
@@ -59,13 +63,16 @@ export function BusinessPage() {
         track({ eventType: 'page_view', entityType: 'business', entityId: d.business.id });
       })
       .catch((e) => live && setError(e instanceof ApiError && e.status === 404 ? 'missing' : 'failed'));
-    api<{ canEdit: boolean }>(`/api/businesses/${id}/mine`)
-      .then((m) => live && setCanEdit(m.canEdit))
-      .catch(() => live && setCanEdit(false));
+    void loadMine();
     return () => {
       live = false;
     };
   }, [id]);
+
+  // Arriving from "My business" lands on the edit tools.
+  useEffect(() => {
+    if (data && canEdit && window.location.hash === '#manage') document.getElementById('manage')?.scrollIntoView();
+  }, [data, canEdit]);
 
   if (error === 'missing')
     return (
@@ -136,7 +143,7 @@ export function BusinessPage() {
         </section>
       )}
 
-      {canEdit && <ManageBusiness business={b} onChanged={() => void reload()} />}
+      {canEdit && <ManageBusiness business={b} as={mine.as} onChanged={() => void reload()} />}
 
       {liveDeals.length > 0 && (
         <section aria-labelledby="deals-heading">
@@ -213,6 +220,8 @@ export function BusinessPage() {
           <ul className="plain">{people.map((p, i) => <li key={i}>{p.name}, {p.role}</li>)}</ul>
         </section>
       )}
+
+      {!canEdit && <PublicActions business={b} myClaim={mine.myClaim} onChanged={() => { void reload(); void loadMine(); }} />}
 
       <Slot name="business-page-sidebar" businessId={b.id} />
 

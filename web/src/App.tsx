@@ -1,16 +1,26 @@
 import { useEffect, useState } from 'react';
 import { Link, NavLink, Route, Routes, useLocation } from 'react-router-dom';
-import { CookieBanner, useModules, useSession } from '@web-platform';
+import { api, CookieBanner, useModules, useSession } from '@web-platform';
 import { BusinessPage } from './core/BusinessPage';
 import { Directory } from './core/Directory';
 import { Home } from './core/Home';
 import { Login } from './core/Login';
+import { MyBusiness } from './core/MyBusiness';
+import { Admin } from './core/Admin';
 
 export function App() {
   const modules = useModules();
   const { user, logout } = useSession();
   const [menuOpen, setMenuOpen] = useState(false);
   const location = useLocation();
+  // Show "My business" only to people who run a page or are waiting on a claim.
+  const [runsBusiness, setRunsBusiness] = useState(false);
+  useEffect(() => {
+    if (!user) return setRunsBusiness(false);
+    api<{ businesses: unknown[]; pendingClaims: unknown[] }>('/api/me/businesses')
+      .then((m) => setRunsBusiness(m.businesses.length + m.pendingClaims.length > 0))
+      .catch(() => setRunsBusiness(false));
+  }, [user]);
   useEffect(() => setMenuOpen(false), [location.pathname]);
 
   return (
@@ -27,6 +37,7 @@ export function App() {
             {modules.flatMap((m) => m.nav).map((n) => (
               <NavLink key={n.to} to={n.to}>{n.label}</NavLink>
             ))}
+            {runsBusiness && <NavLink to="/my-business">My business</NavLink>}
             {user?.role === 'admin' && <NavLink to="/admin">Admin</NavLink>}
           </nav>
           <div className="account">
@@ -47,6 +58,8 @@ export function App() {
           <Route path="/directory" element={<Directory />} />
           <Route path="/login" element={<Login />} />
           <Route path="/business/:id" element={<BusinessPage />} />
+          <Route path="/my-business" element={<MyBusiness />} />
+          <Route path="/admin" element={<Admin />} />
           {modules.flatMap((m) => m.routes).map((r) => (
             <Route key={r.path} path={r.path} element={r.element} />
           ))}

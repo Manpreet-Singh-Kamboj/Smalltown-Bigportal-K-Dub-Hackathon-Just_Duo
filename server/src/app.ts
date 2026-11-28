@@ -15,6 +15,8 @@ import { metaToHtml, resolveMeta } from './platform/meta';
 import { authRoutes } from './core/routes/auth';
 import { systemRoutes } from './core/routes/system';
 import { ownerRoutes } from './core/routes/owner';
+import { adminRoutes } from './core/routes/admin';
+import { registerCoreQueueTypes } from './core/queue/handlers';
 import { businessRoutes } from './core/routes/businesses';
 import { townRoutes } from './core/routes/town';
 import { registerBusinessEntity } from './core/businesses/store';
@@ -43,8 +45,10 @@ export async function buildApp() {
   await app.register(systemRoutes);
   await app.register(townRoutes);
   registerBusinessEntity();
+  registerCoreQueueTypes();
   await app.register(businessRoutes);
   await app.register(ownerRoutes);
+  await app.register(adminRoutes);
   await loadModules(app);
 
   // In production Fastify also serves the built React app, with server-side page metadata.
