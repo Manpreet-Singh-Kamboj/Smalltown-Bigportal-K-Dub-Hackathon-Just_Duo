@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api, useSession } from '@web-platform';
+import { RESIDENT_TYPES } from './Profile';
 
 type Mode = 'login' | 'register';
 
@@ -39,6 +40,14 @@ export function Login() {
       <form onSubmit={submit} className="stack">
         {mode === 'register' && (
           <label>Your name <input name="displayName" required maxLength={80} autoComplete="name" /></label>
+        )}
+        {mode === 'register' && (
+          <fieldset>
+            <legend>Do you live in Fergie?</legend>
+            {Object.entries(RESIDENT_TYPES).map(([k, v], i) => (
+              <label key={k} className="check"><input type="radio" name="residentType" value={k} required defaultChecked={i === 0} /> {v}</label>
+            ))}
+          </fieldset>
         )}
         <label>Email <input name="email" type="email" required autoComplete="email" /></label>
         <label>

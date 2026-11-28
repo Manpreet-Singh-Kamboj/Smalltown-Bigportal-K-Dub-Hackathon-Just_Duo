@@ -9,7 +9,8 @@ const credentials = z.object({
   email: z.string().email().max(200).transform((e) => e.toLowerCase()),
   password: z.string().min(8).max(200),
 });
-const registration = credentials.extend({ displayName: z.string().trim().min(1).max(80) });
+export const RESIDENT_TYPES = ['year_round', 'seasonal', 'nearby', 'visitor'] as const;
+const registration = credentials.extend({ displayName: z.string().trim().min(1).max(80), residentType: z.enum(RESIDENT_TYPES).optional() });
 
 // One-click demo accounts from data/seed/users.json. They are created by the seed script.
 const DEMO: Record<string, string> = {
@@ -31,7 +32,7 @@ function setSession(reply: FastifyReply, token: string, expiresIn: number) {
 export async function authRoutes(app: FastifyInstance) {
   app.post('/api/auth/register', async (req, reply) => {
     const body = registration.parse(req.body);
-    await register(body.email, body.password, body.displayName);
+    await register(body.email, body.password, body.displayName, body.residentType ?? null);
     const session = await login(body.email, body.password);
     setSession(reply, session.token, session.expiresIn);
     return { user: session.user };

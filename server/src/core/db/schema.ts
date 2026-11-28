@@ -22,6 +22,9 @@ export const users = pgTable('users', {
   // Null for erased accounts (the person asked for their details to be removed).
   email: text('email').unique(),
   displayName: text('display_name').notNull(),
+  // Private to the person. A short "about me" and coarse answers like { resident_type, neighbourhood }.
+  bio: text('bio'),
+  profile: jsonb('profile'),
   // 'resident' | 'admin'. "Business owner" is derived from a verified claim, not stored here.
   role: text('role').notNull().default('resident'),
   accountStatus: text('account_status').notNull().default('active'),

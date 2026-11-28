@@ -17,6 +17,8 @@ import { systemRoutes } from './core/routes/system';
 import { ownerRoutes } from './core/routes/owner';
 import { adminRoutes } from './core/routes/admin';
 import { boardRoutes } from './core/routes/board';
+import { profileRoutes } from './core/routes/profile';
+import { registerProfileEntity } from './core/profile/store';
 import { registerBoardEntities } from './core/board/store';
 import { registerBoardQueueTypes } from './core/board/handlers';
 import { registerCoreQueueTypes } from './core/queue/handlers';
@@ -46,12 +48,14 @@ export async function buildApp() {
   });
 
   await app.register(authRoutes);
+  await app.register(profileRoutes);
   await app.register(systemRoutes);
   await app.register(townRoutes);
   await app.register(communityRoutes);
   registerBusinessEntity();
   registerCoreQueueTypes();
   registerBoardEntities();
+  registerProfileEntity();
   registerBoardQueueTypes();
   await app.register(businessRoutes);
   await app.register(ownerRoutes);

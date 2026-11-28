@@ -8,6 +8,7 @@ import { Login } from './core/Login';
 import { MyBusiness } from './core/MyBusiness';
 import { Groups } from './core/Community';
 import { Admin } from './core/Admin';
+import { ProfilePage } from './core/Profile';
 import { Board, BoardNew, BoardPost, MembersOnly } from './core/Board';
 
 export function App() {
@@ -48,7 +49,7 @@ export function App() {
           <div className="account">
             {user ? (
               <>
-                <span className="who">{user.displayName}</span>
+                <Link className="who" to="/profile">{user.displayName}</Link>
                 <button className="ghost" onClick={() => void logout()}>Sign out</button>
               </>
             ) : (
@@ -65,6 +66,7 @@ export function App() {
           <Route path="/business/:id" element={<BusinessPage />} />
           <Route path="/my-business" element={<MyBusiness />} />
           <Route path="/admin" element={<Admin />} />
+          <Route path="/profile" element={<ProfilePage />} />
           <Route path="/groups" element={<Groups />} />
           <Route path="/makers" element={<Navigate to="/directory?view=makers" replace />} />
           <Route path="/board" element={<Board />} />

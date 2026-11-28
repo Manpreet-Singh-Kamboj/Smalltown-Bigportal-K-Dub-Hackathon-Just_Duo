@@ -58,6 +58,7 @@ export function Board() {
   const [posts, setPosts] = useState<PostSummary[] | null>(null);
   const [total, setTotal] = useState(0);
   const [mine, setMine] = useState<{ id: string; title: string; status: string; rejectionReason: string | null }[]>([]);
+  const [unchecked, setUnchecked] = useState<{ id: string; kind: string; title: string; body: string; neighbourhood: string | null; created: string; author: string }[]>([]);
 
   const load = useCallback(
     (offset: number) => {
@@ -82,6 +83,8 @@ export function Board() {
   useEffect(() => {
     if (user) api<{ posts: typeof mine }>('/api/board/mine').then((d) => setMine(d.posts.filter((p) => p.status !== 'approved'))).catch(() => setMine([]));
     else setMine([]);
+    if (user) api<{ posts: typeof unchecked }>('/api/board/unchecked').then((d) => setUnchecked(d.posts)).catch(() => setUnchecked([]));
+    else setUnchecked([]);
   }, [user]);
 
   const set = (key: string, value: string) => {
@@ -96,7 +99,7 @@ export function Board() {
       <h1>Community board</h1>
       <p className="lead">Lost dogs, road closures, things you need and things you can offer. Posts are checked by an admin before they appear.</p>
       <p>
-        {user ? <Link className="button" to="/board/new">Write a post</Link> : <><Link to="/login">Sign in</Link> to write a post or reply.</>}
+        {!user ? <><Link to="/login">Sign in</Link> to write a post or reply.</> : user.residentType === 'visitor' ? <>Your profile says you are visiting, so you can read the board but not post. <Link to="/profile">Change my profile</Link></> : <Link className="button" to="/board/new">Write a post</Link>}
       </p>
 
       {mine.length > 0 && (
@@ -107,6 +110,18 @@ export function Board() {
               <li key={p.id}>
                 <Link to={`/board/${p.id}`}>{p.title}</Link>: {p.status === 'pending' ? 'waiting for an admin to check it.' : `not approved${p.rejectionReason ? `. Reason: ${p.rejectionReason}` : '.'}`}
               </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {unchecked.length > 0 && (
+        <section aria-labelledby="unchecked-h" className="help-box">
+          <h2 id="unchecked-h">New posts not checked yet</h2>
+          <p className="muted">Only signed-in residents see these. An admin has not checked them, so take them with care. You cannot reply or react until they are approved.</p>
+          <ul>
+            {unchecked.map((p) => (
+              <li key={p.id}><Kind kind={p.kind} /> <Link to={`/board/${p.id}`}>{p.title}</Link> <span className="muted">by {p.author}, {prettyDate(p.created)}{p.neighbourhood ? `, ${prettyPlace(p.neighbourhood)}` : ''}</span></li>
             ))}
           </ul>
         </section>
@@ -425,7 +440,7 @@ export function BoardPost() {
       <p><Link to="/board">Back to the board</Link></p>
       {post.status !== 'approved' && (
         <p role="status" className="alert">
-          {post.status === 'pending' ? 'This post is waiting for an admin to check it. Only you and the admins can see it.' : `This post was not approved${post.rejectionReason ? `: ${post.rejectionReason}` : ''}. Only you and the admins can see it.`}
+          {post.status === 'pending' ? (post.mine ? 'This post is waiting for an admin to check it. Only signed-in residents and admins can see it until it is approved.' : 'An admin has not checked this post yet. Only signed-in residents can see it. Take it with care.') : `This post was not approved${post.rejectionReason ? `: ${post.rejectionReason}` : ''}. Only you and the admins can see it.`}
         </p>
       )}
       <article>
@@ -449,7 +464,7 @@ export function BoardPost() {
           <h2 id="replies-h">{replies.length} repl{replies.length === 1 ? 'y' : 'ies'}</h2>
           <p role="status" aria-live="polite">{message}</p>
           {top.length > 0 ? <ul className="replies">{top.map(renderReply)}</ul> : <p>No replies yet.</p>}
-          {user ? <ReplyForm parent={null} onSubmit={reply} /> : <p><Link to="/login">Sign in</Link> to reply.</p>}
+          {!user ? <p><Link to="/login">Sign in</Link> to reply.</p> : user.residentType === 'visitor' ? <p>Your profile says you are visiting, so you cannot reply. <Link to="/profile">Change my profile</Link></p> : <ReplyForm parent={null} onSubmit={reply} />}
         </section>
       )}
     </main>

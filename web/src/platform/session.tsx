@@ -6,6 +6,7 @@ export interface SessionUser {
   email: string;
   displayName: string;
   role: 'resident' | 'admin';
+  residentType: string | null;
 }
 
 interface SessionState {

@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { eq, sql } from 'drizzle-orm';
+import { and, eq, isNull, sql } from 'drizzle-orm';
 import { ROOT_DIR, required } from '../config';
 import { closeDb, getDb } from '../platform/database';
 import { applyChange, type Json } from '../platform/changelog';
@@ -23,6 +23,8 @@ interface SeedUser {
   email: string | null;
   account_status: string;
   is_demo: boolean;
+  bio?: string | null;
+  profile?: { neighbourhood?: string | null; resident_type?: string | null } | null;
 }
 interface SeedRole { user_id: string; business_id: string; role: string; since: string | null; public: boolean }
 interface SeedQueue { id: string; kind: string; status: string; submitted_by: string | null; reviewed_by: string | null; submitted: string; business_id?: string; [k: string]: unknown }
@@ -57,6 +59,13 @@ for (const u of seedUsers) {
     });
   }
   created++;
+}
+// Fill in the profile the seed already has, but never overwrite what a person has since changed.
+for (const u of seedUsers) {
+  await db
+    .update(users)
+    .set({ bio: u.bio ?? null, profile: { resident_type: u.profile?.resident_type ?? null, neighbourhood: u.profile?.neighbourhood ?? null } })
+    .where(and(eq(users.seedId, u.id), isNull(users.profile)));
 }
 console.log(`users: ${created} added (${seedUsers.length} in seed)`);
 

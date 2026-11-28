@@ -6,7 +6,7 @@ import { optional } from '../../config';
 import { applyChange } from '../../platform/changelog';
 import { getDb } from '../../platform/database';
 import { registerMeta } from '../../platform/meta';
-import { requireSignedIn } from '../../platform/http';
+import { requireResident, requireSignedIn } from '../../platform/http';
 import { managerRole } from '../businesses/access';
 import { boardPosts, boardReactions, boardReplies, boardReports, businesses, reviewQueue, users } from '../db/schema';
 import { POST_KINDS, type PostRecord, type ReplyRecord } from '../board/store';
@@ -49,7 +49,7 @@ export async function boardRoutes(app: FastifyInstance) {
     return out;
   }
 
-  // The board is public: anyone can read approved posts. Only signed-in residents can post, reply or react., newest first.
+  // The board is public: anyone can read approved posts, newest first. Only signed-in residents can post, reply or react.
   app.get('/api/board', async (req) => {
     const { kind, neighbourhood, q, limit, offset } = z
       .object({
@@ -98,6 +98,24 @@ export async function boardRoutes(app: FastifyInstance) {
     };
   });
 
+  // Posts an admin has not checked yet. Only signed-in residents see these, and they are marked as unchecked.
+  // Posts the admin rejected are never shown here. Your own waiting posts are listed under "mine" instead.
+  app.get('/api/board/unchecked', { preHandler: requireSignedIn }, async (req) => {
+    const rows = await db
+      .select()
+      .from(boardPosts)
+      .where(and(eq(boardPosts.status, 'pending'), isNull(boardPosts.deletedAt), sql`${boardPosts.authorId} is distinct from ${req.user!.id}`))
+      .orderBy(desc(boardPosts.createdAt))
+      .limit(20);
+    const who = await names(rows.map((r) => r.authorId));
+    return {
+      posts: rows.map((r) => {
+        const p = r.data as PostRecord;
+        return { id: r.id, kind: p.kind, title: p.title, body: p.body, neighbourhood: p.neighbourhood, created: p.created, author: (r.authorId && who.get(r.authorId)) || 'A neighbour' };
+      }),
+    };
+  });
+
   // Your own posts, including ones still waiting or turned down, so you know where they stand.
   app.get('/api/board/mine', { preHandler: requireSignedIn }, async (req) => {
     const rows = await db.select().from(boardPosts).where(and(eq(boardPosts.authorId, req.user!.id), isNull(boardPosts.deletedAt))).orderBy(desc(boardPosts.createdAt)).limit(30);
@@ -114,7 +132,8 @@ export async function boardRoutes(app: FastifyInstance) {
     const [row] = await db.select().from(boardPosts).where(and(eq(boardPosts.id, id), isNull(boardPosts.deletedAt)));
     if (!row) return reply.code(404).send({ error: 'Post not found' });
     const p = row.data as PostRecord;
-    const mayView = p.status === 'approved' || req.user?.role === 'admin' || (req.user && row.authorId === req.user.id);
+    // Approved posts are public. Waiting posts are shown to signed-in residents (marked unchecked). Rejected posts only to their author and admins.
+    const mayView = p.status === 'approved' || req.user?.role === 'admin' || (req.user && row.authorId === req.user.id) || (p.status === 'pending' && !!req.user);
     if (!mayView) return reply.code(404).send({ error: 'Post not found' });
 
     const replyRows = await db.select().from(boardReplies).where(eq(boardReplies.postId, id)).orderBy(boardReplies.createdAt);
@@ -171,7 +190,7 @@ export async function boardRoutes(app: FastifyInstance) {
     neighbourhood: z.string().regex(/^[a-z-]+$/).max(40).nullish(),
     postAsBusiness: z.string().max(100).nullish(),
   });
-  app.post('/api/board', { preHandler: requireSignedIn }, async (req) => {
+  app.post('/api/board', { preHandler: requireResident }, async (req) => {
     const input = newPost.parse(req.body);
     const [{ n }] = await db.select({ n: count() }).from(boardPosts).where(and(eq(boardPosts.authorId, req.user!.id), eq(boardPosts.status, 'pending'), isNull(boardPosts.deletedAt)));
     if (n >= 3) throw fail('You already have 3 posts waiting for review. Please wait for an admin.', 429);
@@ -218,7 +237,7 @@ export async function boardRoutes(app: FastifyInstance) {
   // Replies show straight away and are moderated afterwards: anyone can report one, and three
   // reports hide it until an admin decides. Posts, which reach the whole town, are checked first.
   const newReply = z.object({ text: z.string().trim().min(1).max(1000), parentReplyId: z.string().max(100).nullish() });
-  app.post('/api/board/:id/replies', { preHandler: requireSignedIn }, async (req) => {
+  app.post('/api/board/:id/replies', { preHandler: requireResident }, async (req) => {
     const { id } = idParam.parse(req.params);
     const input = newReply.parse(req.body);
     const [post] = await db.select().from(boardPosts).where(and(eq(boardPosts.id, id), eq(boardPosts.status, 'approved'), isNull(boardPosts.deletedAt)));
@@ -256,7 +275,7 @@ export async function boardRoutes(app: FastifyInstance) {
   });
 
   // Thanks, helpful, me too. Press again to take it back. No dislikes, no reacting to your own words.
-  app.post('/api/board/react', { preHandler: requireSignedIn }, async (req) => {
+  app.post('/api/board/react', { preHandler: requireResident }, async (req) => {
     const { targetKind, targetId, kind } = z
       .object({ targetKind: z.enum(['post', 'reply']), targetId: z.string().max(100), kind: z.enum(REACTION_KINDS) })
       .parse(req.body);
@@ -282,7 +301,7 @@ export async function boardRoutes(app: FastifyInstance) {
   });
 
   // Report a reply. One report per person per reply. Three hide it until an admin decides.
-  app.post('/api/board/replies/:id/report', { preHandler: requireSignedIn }, async (req) => {
+  app.post('/api/board/replies/:id/report', { preHandler: requireResident }, async (req) => {
     const { id } = idParam.parse(req.params);
     const { reason } = z.object({ reason: z.enum(['spam', 'off_topic', 'unkind', 'personal_info', 'wrong_info']) }).parse(req.body);
     const [reply] = await db.select().from(boardReplies).where(eq(boardReplies.id, id));

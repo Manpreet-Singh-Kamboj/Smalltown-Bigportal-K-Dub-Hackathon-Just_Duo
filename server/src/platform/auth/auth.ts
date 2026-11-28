@@ -15,10 +15,11 @@ function toAuthed(row: typeof users.$inferSelect): AuthedUser {
     email: row.email ?? '',
     displayName: row.displayName,
     role: row.role === 'admin' ? 'admin' : 'resident',
+    residentType: ((row.profile as { resident_type?: string } | null)?.resident_type) ?? null,
   };
 }
 
-export async function register(email: string, password: string, displayName: string) {
+export async function register(email: string, password: string, displayName: string, residentType: string | null = null) {
   const db = getDb();
   const existing = await db.select().from(users).where(eq(users.email, email)).limit(1);
   if (existing.length) throw new AuthError('An account with that email already exists', 409);
@@ -26,7 +27,7 @@ export async function register(email: string, password: string, displayName: str
   const identity = await provider.signUp(email, password);
   const [row] = await db
     .insert(users)
-    .values({ externalAuthId: identity.externalId, email, displayName, role: 'resident' })
+    .values({ externalAuthId: identity.externalId, email, displayName, role: 'resident', profile: residentType ? { resident_type: residentType } : null })
     .returning();
   return toAuthed(row);
 }

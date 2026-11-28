@@ -24,6 +24,8 @@ export interface AuthedUser {
   email: string;
   displayName: string;
   role: 'resident' | 'admin';
+  /** What the person said about themselves: year_round, seasonal, nearby or visitor. Null if never said. */
+  residentType: string | null;
 }
 
 export class AuthError extends Error {
