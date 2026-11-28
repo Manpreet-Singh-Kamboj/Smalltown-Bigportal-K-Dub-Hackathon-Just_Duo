@@ -2,7 +2,7 @@ import type { FastifyInstance } from 'fastify';
 import { and, asc, eq, ilike, isNull, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { getDb } from '../../platform/database';
-import { registerMeta, registerSitemap } from '../../platform/meta';
+import { escapeHtml, registerMeta, registerSitemap } from '../../platform/meta';
 import { optional } from '../../config';
 import { businessRoles, businesses, categories, users } from '../db/schema';
 import { openStatus } from '../businesses/hours';
@@ -116,6 +116,23 @@ export async function businessRoutes(app: FastifyInstance) {
       business: { ...rest, claimStatus: claim?.status ?? 'unclaimed' },
       now: openStatus(record as never),
       people,
+    };
+  });
+
+  // The directory page: a plain list of every business, so a crawler or AI assistant that runs no
+  // JavaScript can still answer "who does this, where". Hours are on each business's own page.
+  registerMeta('/directory', async () => {
+    const rows = await db.select({ data: businesses.data }).from(businesses).where(and(isNull(businesses.deletedAt), shown)).orderBy(asc(businesses.name));
+    const items = rows.map((r) => {
+      const b = r.data as BusinessRecord;
+      const a = b.address as { street?: string; town?: string } | undefined;
+      return `<li><a href="${escapeHtml(`${publicBase()}/business/${b.id}`)}">${escapeHtml(b.name)}</a> (${escapeHtml(String(b.category))})${a?.street ? `, ${escapeHtml(a.street)}, ${escapeHtml(a.town ?? '')}` : ''}${b.phone ? `, ${escapeHtml(String(b.phone))}` : ''}</li>`;
+    });
+    return {
+      title: 'Shops and services | Fergie',
+      description: `Every local business in Fergie, Ontario (a fictional town): ${rows.length} listings with address, phone and opening hours.`,
+      canonicalUrl: `${publicBase()}/directory`,
+      bodyHtml: `<main><h1>Shops and services in Fergie</h1><p>Open a business page for its opening hours and deals.</p><ul>${items.join('')}</ul></main>`,
     };
   });
 
