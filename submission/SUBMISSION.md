@@ -101,6 +101,9 @@ If judges can't reach it from this file, they can't judge it.
 
 ## Key decisions and tradeoffs
 
+- **Look: "Retro Calligraphic" letterpress poster style.** Chosen for Fergie's Scottish roots, hand-painted shop signs and summer-theatre posters. We adjusted it for older readers: 18px body text, long paragraphs in a plain readable font (Macondo is used for headings, navigation and buttons only), darker link blue for contrast, dark text on blue buttons, 44px minimum touch targets and a thick focus ring. Fonts are self-hosted through `@fontsource` (no Google request).
+- **Town photos are real stand-ins.** Five openly licensed Wikimedia Commons photos of Ontario places (Fergus, St. Marys, Guelph) are shown on the home page, each credited with its licence and labelled as a stand-in because Fergie is fictional. We left out a photo with identifiable crowds.
+
 <!-- Team: What did you choose, what did you give up, and why? Include build vs. use-existing choices. -->
 
 - **Stack:** React + Vite front end, Fastify back end, Supabase Postgres through Drizzle, Supabase Auth. One Node service serves the API and the built front end so the server can write Open Graph tags and JSON-LD into the HTML (crawlers do not run JavaScript).
