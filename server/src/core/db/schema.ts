@@ -4,6 +4,7 @@ import {
   text,
   timestamp,
   integer,
+  boolean,
   jsonb,
   uniqueIndex,
   index,
@@ -18,7 +19,8 @@ import {
 export const users = pgTable('users', {
   id: uuid('id').primaryKey().defaultRandom(),
   externalAuthId: text('external_auth_id').notNull().unique(),
-  email: text('email').notNull().unique(),
+  // Null for erased accounts (the person asked for their details to be removed).
+  email: text('email').unique(),
   displayName: text('display_name').notNull(),
   // 'resident' | 'admin'. "Business owner" is derived from a verified claim, not stored here.
   role: text('role').notNull().default('resident'),
@@ -91,4 +93,42 @@ export const activityEvents = pgTable(
   (t) => [index('activity_entity').on(t.entityType, t.entityId, t.createdAt)],
 );
 
+export const categories = pgTable('categories', {
+  id: text('id').primaryKey(),
+  name: text('name').notNull(),
+});
+
+// A business. `data` is the full record (see data/seed/README.md "businesses.json") and is the
+// source of truth; the other columns are copies kept for searching and filtering.
+// All writes go through applyChange() so every edit is logged and can be rolled back.
+export const businesses = pgTable(
+  'businesses',
+  {
+    id: text('id').primaryKey(), // slug, used in URLs
+    name: text('name').notNull(),
+    category: text('category').notNull(),
+    claimStatus: text('claim_status').notNull().default('unclaimed'), // unclaimed | pending | verified
+    searchText: text('search_text').notNull().default(''),
+    data: jsonb('data').notNull(),
+    deletedAt: timestamp('deleted_at', { withTimezone: true }), // soft delete, so removals can be undone
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index('businesses_category').on(t.category), index('businesses_claim').on(t.claimStatus)],
+);
+
+// Who owns or works at a business. Ownership only counts while the business claim is verified.
+export const businessRoles = pgTable(
+  'business_roles',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: uuid('user_id').notNull().references(() => users.id),
+    businessId: text('business_id').notNull().references(() => businesses.id),
+    role: text('role').notNull(), // owner | manager | staff
+    since: text('since'),
+    public: boolean('public').notNull().default(false), // did the person choose to be listed?
+  },
+  (t) => [uniqueIndex('business_roles_unique').on(t.userId, t.businessId)],
+);
+
 export type User = typeof users.$inferSelect;
+export type Business = typeof businesses.$inferSelect;

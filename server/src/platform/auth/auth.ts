@@ -12,7 +12,7 @@ import { AuthError, type AuthedUser } from './types';
 function toAuthed(row: typeof users.$inferSelect): AuthedUser {
   return {
     id: row.id,
-    email: row.email,
+    email: row.email ?? '',
     displayName: row.displayName,
     role: row.role === 'admin' ? 'admin' : 'resident',
   };
@@ -27,6 +27,41 @@ export async function register(email: string, password: string, displayName: str
   const [row] = await db
     .insert(users)
     .values({ externalAuthId: identity.externalId, email, displayName, role: 'resident' })
+    .returning();
+  return toAuthed(row);
+}
+
+/**
+ * Create (or find) an account with a chosen role. Safe to run twice. Used by the seed script
+ * for the demo accounts; normal sign-ups go through register().
+ */
+export async function provisionAccount(opts: {
+  email: string;
+  password: string;
+  displayName: string;
+  role: 'resident' | 'admin';
+  seedId?: string;
+}) {
+  const db = getDb();
+  const [existing] = await db.select().from(users).where(eq(users.email, opts.email)).limit(1);
+  if (existing) return toAuthed(existing);
+
+  let externalId: string;
+  try {
+    externalId = (await provider.signUp(opts.email, opts.password)).externalId;
+  } catch {
+    // The provider already has this account (an earlier run stopped half way); reuse it.
+    externalId = (await provider.signIn(opts.email, opts.password)).externalId;
+  }
+  const [row] = await db
+    .insert(users)
+    .values({
+      externalAuthId: externalId,
+      email: opts.email,
+      displayName: opts.displayName,
+      role: opts.role,
+      seedId: opts.seedId,
+    })
     .returning();
   return toAuthed(row);
 }
