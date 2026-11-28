@@ -1,0 +1,36 @@
+/** What the app knows about an authentication provider. Nothing vendor-specific lives here. */
+export interface AuthProvider {
+  signUp(email: string, password: string): Promise<ProviderIdentity>;
+  signIn(email: string, password: string): Promise<ProviderSession>;
+  /** Returns the identity for a valid token, or null. Must never throw for a bad token. */
+  verifyToken(token: string): Promise<ProviderIdentity | null>;
+  signOut(token: string): Promise<void>;
+}
+
+export interface ProviderIdentity {
+  externalId: string;
+  email: string;
+}
+
+export interface ProviderSession extends ProviderIdentity {
+  token: string;
+  /** Seconds the token stays valid. */
+  expiresIn: number;
+}
+
+/** The user as the rest of the app sees them. */
+export interface AuthedUser {
+  id: string;
+  email: string;
+  displayName: string;
+  role: 'resident' | 'admin';
+}
+
+export class AuthError extends Error {
+  constructor(
+    message: string,
+    public status = 400,
+  ) {
+    super(message);
+  }
+}

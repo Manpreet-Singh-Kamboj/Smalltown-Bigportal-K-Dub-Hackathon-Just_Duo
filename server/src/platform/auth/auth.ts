@@ -1,0 +1,63 @@
+import { eq } from 'drizzle-orm';
+import { getDb } from '../database';
+import { users } from '../../core/db/schema';
+import { provider } from './provider';
+import { AuthError, type AuthedUser } from './types';
+
+/**
+ * The common auth functions the whole app uses.
+ * They map provider identities onto OUR users table; nothing here is vendor-specific.
+ */
+
+function toAuthed(row: typeof users.$inferSelect): AuthedUser {
+  return {
+    id: row.id,
+    email: row.email,
+    displayName: row.displayName,
+    role: row.role === 'admin' ? 'admin' : 'resident',
+  };
+}
+
+export async function register(email: string, password: string, displayName: string) {
+  const db = getDb();
+  const existing = await db.select().from(users).where(eq(users.email, email)).limit(1);
+  if (existing.length) throw new AuthError('An account with that email already exists', 409);
+
+  const identity = await provider.signUp(email, password);
+  const [row] = await db
+    .insert(users)
+    .values({ externalAuthId: identity.externalId, email, displayName, role: 'resident' })
+    .returning();
+  return toAuthed(row);
+}
+
+export async function login(email: string, password: string) {
+  const session = await provider.signIn(email, password);
+  const user = await findByExternalId(session.externalId);
+  if (!user) throw new AuthError('This account is not set up for the portal', 403);
+  if (user.accountStatus !== 'active') throw new AuthError('This account is not active', 403);
+  return { user: toAuthed(user), token: session.token, expiresIn: session.expiresIn };
+}
+
+/** Resolve a token to our user, or null. Used on every request. */
+export async function currentUser(token: string | undefined): Promise<AuthedUser | null> {
+  if (!token) return null;
+  const identity = await provider.verifyToken(token);
+  if (!identity) return null;
+  const user = await findByExternalId(identity.externalId);
+  if (!user || user.accountStatus !== 'active') return null;
+  return toAuthed(user);
+}
+
+export async function logout(token: string | undefined) {
+  if (token) await provider.signOut(token);
+}
+
+async function findByExternalId(externalId: string) {
+  const [row] = await getDb()
+    .select()
+    .from(users)
+    .where(eq(users.externalAuthId, externalId))
+    .limit(1);
+  return row ?? null;
+}

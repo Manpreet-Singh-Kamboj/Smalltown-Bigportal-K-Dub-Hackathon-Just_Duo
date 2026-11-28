@@ -1,0 +1,60 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import Fastify from 'fastify';
+import cookie from '@fastify/cookie';
+import multipart from '@fastify/multipart';
+import fastifyStatic from '@fastify/static';
+import { ZodError } from 'zod';
+import { WEB_DIST_DIR, isProd } from './config';
+import { installAuth } from './platform/http';
+import { AuthError } from './platform/auth/types';
+import { ConflictError, RollbackError } from './platform/changelog';
+import { StorageError } from './platform/storage/storage';
+import { loadModules } from './platform/modules';
+import { metaToHtml, resolveMeta } from './platform/meta';
+import { authRoutes } from './core/routes/auth';
+import { systemRoutes } from './core/routes/system';
+
+export async function buildApp() {
+  const app = Fastify({ logger: true, bodyLimit: 1024 * 1024 });
+
+  await app.register(cookie);
+  await app.register(multipart, { limits: { fileSize: 5 * 1024 * 1024, files: 1 } });
+  installAuth(app);
+
+  // One place that turns known errors into clean responses. Nothing leaks a stack trace.
+  app.setErrorHandler((err, req, reply) => {
+    if (err instanceof ZodError)
+      return reply.code(400).send({ error: 'Invalid input', issues: err.issues.map((i) => ({ path: i.path, message: i.message })) });
+    if (err instanceof AuthError || err instanceof RollbackError || err instanceof StorageError)
+      return reply.code(err.status).send({ error: err.message });
+    if (err instanceof ConflictError)
+      return reply.code(409).send({ error: err.message, details: err.details });
+    const status = (err as { statusCode?: number }).statusCode ?? 500;
+    if (status >= 500) req.log.error(err);
+    return reply.code(status).send({ error: status >= 500 ? 'Something went wrong' : (err as Error).message });
+  });
+
+  await app.register(authRoutes);
+  await app.register(systemRoutes);
+  await loadModules(app);
+
+  // In production Fastify also serves the built React app, with server-side page metadata.
+  const indexFile = path.join(WEB_DIST_DIR, 'index.html');
+  if (isProd() && fs.existsSync(indexFile)) {
+    await app.register(fastifyStatic, { root: WEB_DIST_DIR, index: false, wildcard: false });
+    const template = fs.readFileSync(indexFile, 'utf8');
+
+    app.setNotFoundHandler(async (req, reply) => {
+      if (req.method !== 'GET' || req.url.startsWith('/api/'))
+        return reply.code(404).send({ error: 'Not found' });
+      const meta = await resolveMeta(req.url).catch(() => null);
+      const html = template.replace('<!--SERVER_META-->', meta ? metaToHtml(meta) : '');
+      return reply.type('text/html').send(html);
+    });
+  } else {
+    app.setNotFoundHandler((_req, reply) => reply.code(404).send({ error: 'Not found' }));
+  }
+
+  return app;
+}

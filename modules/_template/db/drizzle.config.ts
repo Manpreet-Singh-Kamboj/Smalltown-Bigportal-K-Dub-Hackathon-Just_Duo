@@ -1,0 +1,10 @@
+import { defineConfig } from 'drizzle-kit';
+
+// This module's own migration history. Generate with:
+//   npx drizzle-kit generate --config modules/__ID__/db/drizzle.config.ts
+export default defineConfig({
+  dialect: 'postgresql',
+  schema: './schema.ts',
+  out: './migrations',
+  dbCredentials: { url: process.env.DATABASE_URL ?? '' },
+});
