@@ -1,12 +1,42 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { MakersView } from './Community';
 import { api, track } from '@web-platform';
 import { BusinessCard } from './components';
+import { LoadMore } from './LoadMore';
 import type { BusinessSummary, Category } from './types';
 
 const PAGE = 24;
 
+/** Switch between the shops list and the makers and artists list. */
+function ViewTabs({ view }: { view: string }) {
+  const [, setParams] = useSearchParams();
+  const pick = (v: string) => setParams(v === 'makers' ? { view: 'makers' } : {});
+  return (
+    <div className="wk-tabs" role="group" aria-label="What to browse">
+      <button type="button" className={view === 'makers' ? 'ghost' : ''} aria-pressed={view !== 'makers'} onClick={() => pick('shops')}>Shops and services</button>
+      <button type="button" className={view === 'makers' ? '' : 'ghost'} aria-pressed={view === 'makers'} onClick={() => pick('makers')}>Makers and artists</button>
+    </div>
+  );
+}
+
 export function Directory() {
+  const [params] = useSearchParams();
+  const view = params.get('view') === 'makers' ? 'makers' : 'shops';
+  useEffect(() => { if (view === 'makers') document.title = 'Makers and artists | Fergie'; }, [view]);
+  if (view === 'makers') {
+    return (
+      <main>
+        <section className="page-head"><h1>Makers and artists</h1></section>
+        <ViewTabs view={view} />
+        <MakersView />
+      </main>
+    );
+  }
+  return <Shops tabs={<ViewTabs view={view} />} />;
+}
+
+function Shops({ tabs }: { tabs: ReactNode }) {
   const [params, setParams] = useSearchParams();
   const q = params.get('q') ?? '';
   const category = params.get('category') ?? '';
@@ -18,7 +48,6 @@ export function Directory() {
   const [items, setItems] = useState<BusinessSummary[]>([]);
   const [total, setTotal] = useState(0);
   const [state, setState] = useState<'loading' | 'ready' | 'error'>('loading');
-  const [more, setMore] = useState(false);
 
   useEffect(() => {
     document.title = 'Shops and services | Fergie';
@@ -59,17 +88,12 @@ export function Directory() {
   }
 
   async function loadMore() {
-    setMore(true);
     const query = new URLSearchParams({ limit: String(PAGE), offset: String(items.length) });
     if (q) query.set('q', q);
     if (category) query.set('category', category);
     if (openOnly) query.set('open', '1');
-    try {
-      const d = await api<{ businesses: BusinessSummary[] }>(`/api/businesses?${query}`);
-      setItems((prev) => [...prev, ...d.businesses]);
-    } finally {
-      setMore(false);
-    }
+    const d = await api<{ businesses: BusinessSummary[] }>(`/api/businesses?${query}`);
+    setItems((prev) => [...prev, ...d.businesses]);
   }
 
   const nameOf = (id: string) => categories.find((c) => c.id === id)?.name;
@@ -97,6 +121,8 @@ export function Directory() {
           </div>
         </form>
       </section>
+
+      {tabs}
 
       <section aria-label="Filter">
         <div className="chips" role="group" aria-label="Browse by category">
@@ -138,11 +164,7 @@ export function Directory() {
                 <BusinessCard key={b.id} b={b} categoryName={nameOf(b.category)} />
               ))}
             </ul>
-            {items.length < total && (
-              <button className="quiet" onClick={() => void loadMore()} disabled={more}>
-                {more ? 'Loading...' : `Show more (${total - items.length} left)`}
-              </button>
-            )}
+            {items.length < total && <LoadMore onLoad={loadMore} label={`Show more (${total - items.length} left)`} />}
           </>
         )}
       </section>

@@ -1,14 +1,14 @@
 import { useEffect, useState } from 'react';
-import { Link, NavLink, Route, Routes, useLocation } from 'react-router-dom';
+import { Link, NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { api, CookieBanner, useModules, useModulesReady, useSession } from '@web-platform';
 import { BusinessPage } from './core/BusinessPage';
 import { Directory } from './core/Directory';
 import { Home } from './core/Home';
 import { Login } from './core/Login';
 import { MyBusiness } from './core/MyBusiness';
-import { Groups, Makers } from './core/Community';
+import { Groups } from './core/Community';
 import { Admin } from './core/Admin';
-import { Board, BoardNew, BoardPost } from './core/Board';
+import { Board, BoardNew, BoardPost, MembersOnly } from './core/Board';
 
 export function App() {
   const modules = useModules();
@@ -37,9 +37,8 @@ export function App() {
         <div id="site-menu" className={`site-menu${menuOpen ? ' open' : ''}`}>
           <nav aria-label="Main">
             <NavLink to="/directory">Shops and services</NavLink>
-            <NavLink to="/board">Community board</NavLink>
+            {user && <NavLink to="/board">Community board</NavLink>}
             <NavLink to="/groups">Groups</NavLink>
-            <NavLink to="/makers">Makers</NavLink>
             {modules.flatMap((m) => m.nav).map((n) => (
               <NavLink key={n.to} to={n.to}>{n.label}</NavLink>
             ))}
@@ -67,10 +66,10 @@ export function App() {
           <Route path="/my-business" element={<MyBusiness />} />
           <Route path="/admin" element={<Admin />} />
           <Route path="/groups" element={<Groups />} />
-          <Route path="/makers" element={<Makers />} />
-          <Route path="/board" element={<Board />} />
-          <Route path="/board/new" element={<BoardNew />} />
-          <Route path="/board/:id" element={<BoardPost />} />
+          <Route path="/makers" element={<Navigate to="/directory?view=makers" replace />} />
+          <Route path="/board" element={<MembersOnly><Board /></MembersOnly>} />
+          <Route path="/board/new" element={<MembersOnly><BoardNew /></MembersOnly>} />
+          <Route path="/board/:id" element={<MembersOnly><BoardPost /></MembersOnly>} />
           {modules.flatMap((m) => m.routes).map((r) => (
             <Route key={r.path} path={r.path} element={r.element} />
           ))}

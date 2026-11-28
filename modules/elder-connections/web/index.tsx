@@ -49,7 +49,7 @@ function Hub() {
   const [offers, setOffers] = useState<Offer[] | null>(null);
   const [hosts, setHosts] = useState<(Host & { experiences: number })[] | null>(null);
 
-  useEffect(() => { document.title = 'Elder Connections | Fergie'; }, []);
+  useEffect(() => { document.title = 'Community Connections | Fergie'; }, []);
   useEffect(() => { api<typeof exps>(`${API}/experiences${category ? `?category=${category}` : ''}`).then(setExps); }, [category]);
   useEffect(() => {
     if (tab === 'mentors' && !offers) api<{ offers: Offer[] }>(`${API}/offers`).then((d) => setOffers(d.offers));
@@ -60,7 +60,7 @@ function Hub() {
   return (
     <main>
       <section className="ec-hero">
-        <h1>Elder Connections</h1>
+        <h1>Community Connections</h1>
         <p>Farmers, makers and the people who remember Fergie open their doors. Visit a barn, learn to can tomatoes, hear a story, or ask someone with a lifetime of skill to show you how.</p>
         <p className="ec-actions">
           <Link className="button ghost" to="/elders/me">My page</Link>{' '}
@@ -128,7 +128,7 @@ function ExperiencePage() {
 
   const load = useCallback(() => { api<ExpDetail>(`${API}/experiences/${id}`).then(setD).catch(() => setMissing(true)); }, [id]);
   useEffect(load, [load]);
-  useEffect(() => { if (d) { document.title = `${d.experience.title} | Elder Connections`; track({ eventType: 'page_view', entityType: 'experience', entityId: d.experience.id }); } }, [d?.experience.id]);
+  useEffect(() => { if (d) { document.title = `${d.experience.title} | Community Connections`; track({ eventType: 'page_view', entityType: 'experience', entityId: d.experience.id }); } }, [d?.experience.id]);
 
   async function rsvp(sessionId: string, status: 'going' | 'cancelled') {
     setMsg('');
@@ -144,12 +144,12 @@ function ExperiencePage() {
     else { await navigator.clipboard.writeText(location.href); setMsg('Link copied.'); }
   }
 
-  if (missing) return <main><h1>We could not find that</h1><p><Link to="/elders">Back to Elder Connections</Link></p></main>;
+  if (missing) return <main><h1>We could not find that</h1><p><Link to="/elders">Back to Community Connections</Link></p></main>;
   if (!d) return <main><p>Loading...</p></main>;
   const e = d.experience;
   return (
     <main className="ec-detail">
-      <p><Link to="/elders">Elder Connections</Link></p>
+      <p><Link to="/elders">Community Connections</Link></p>
       <h1>{e.title}</h1>
       <p>Hosted by <Link to={`/elders/hosts/${d.host.id}`}>{d.host.name}</Link>{d.host.businessId ? <> · <Link to={`/business/${d.host.businessId}`}>business page</Link></> : null}</p>
       <p>{e.description}</p>
@@ -302,13 +302,13 @@ function MePage() {
   const [adding, setAdding] = useState<string | null>(null);
   const [msg, setMsg] = useState('');
   const load = useCallback(() => { api<Mine>(`${API}/mine`).then(setM); }, []);
-  useEffect(() => { document.title = 'My Elder Connections'; if (user) load(); }, [user, load]);
+  useEffect(() => { document.title = 'My Community Connections'; if (user) load(); }, [user, load]);
   if (!user) return <main><h1>My page</h1><p><Link to="/login">Sign in</Link> to see your plans.</p></main>;
   if (!m) return <main><p>Loading...</p></main>;
   const decide = async (id: string, decision: 'accepted' | 'declined') => { await api(`${API}/intros/${id}/decide`, { method: 'POST', body: { decision } }); load(); };
   return (
     <main>
-      <p><Link to="/elders">Elder Connections</Link></p>
+      <p><Link to="/elders">Community Connections</Link></p>
       <h1>My page</h1>
       <Section title="Places I have reserved">
         {m.plans.length ? <ul>{m.plans.map((p) => <li key={p.experienceId + p.starts}><Link to={`/elders/experiences/${p.experienceId}`}>{p.title}</Link>, {when(p.starts)} ({p.partySize})</li>)}</ul> : <p>Nothing reserved. <Link to="/elders">Find something to do</Link>.</p>}
@@ -339,7 +339,7 @@ function MePage() {
   );
 }
 
-function Simple({ title, children }: { title: string; children: ReactNode }) { return <main><p><Link to="/elders">Elder Connections</Link></p><h1>{title}</h1>{children}</main>; }
+function Simple({ title, children }: { title: string; children: ReactNode }) { return <main><p><Link to="/elders">Community Connections</Link></p><h1>{title}</h1>{children}</main>; }
 
 function BecomeHost() {
   const { user } = useSession();
@@ -347,7 +347,7 @@ function BecomeHost() {
   const [mine, setMine] = useState<{ id: string; name: string }[]>([]);
   const [done, setDone] = useState(false);
   const [error, setError] = useState('');
-  useEffect(() => { document.title = 'Become a host | Elder Connections'; if (user) api<{ businesses: { id: string; name: string }[] }>('/api/me/businesses').then((d) => setMine(d.businesses)).catch(() => undefined); }, [user]);
+  useEffect(() => { document.title = 'Become a host | Community Connections'; if (user) api<{ businesses: { id: string; name: string }[] }>('/api/me/businesses').then((d) => setMine(d.businesses)).catch(() => undefined); }, [user]);
   if (!user) return <Simple title="Become a host"><p><Link to="/login">Sign in</Link> to apply.</p></Simple>;
   if (done) return <Simple title="Thank you"><p>An admin will look at your application. Once approved you can add experiences from <Link to="/elders/me">your page</Link>.</p></Simple>;
   async function submit(ev: FormEvent<HTMLFormElement>) {
@@ -381,7 +381,7 @@ function OfferForm() {
   const { user } = useSession();
   const [done, setDone] = useState(false);
   const [error, setError] = useState('');
-  useEffect(() => { document.title = 'Offer to mentor | Elder Connections'; }, []);
+  useEffect(() => { document.title = 'Offer to mentor | Community Connections'; }, []);
   if (!user) return <Simple title="Offer to mentor"><p><Link to="/login">Sign in</Link> to write your profile.</p></Simple>;
   if (done) return <Simple title="Thank you"><p>An admin will read your profile before it shows. Only your first name and last initial are public.</p></Simple>;
   async function submit(ev: FormEvent<HTMLFormElement>) {
@@ -408,17 +408,17 @@ function OfferForm() {
   );
 }
 
-/** Home page teaser: the next few experiences. */
+/** Things to do page: the next few Community Connections experiences. */
 function HomeStrip() {
   const [d, setD] = useState<{ categories: Record<string, string>; experiences: ExpCard[] } | null>(null);
   useEffect(() => { api<typeof d>(`${API}/experiences`).then(setD).catch(() => undefined); }, []);
   if (!d?.experiences.length) return null;
   return (
     <section aria-labelledby="home-elders">
-      <h2 id="home-elders">Meet the people who make Fergie</h2>
-      <p>Barn visits, canning lessons and stories, hosted by farmers, makers and long-time neighbours.</p>
+      <h2 id="home-elders">Community Connections</h2>
+      <p>Meet the people who make Fergie: barn visits, canning lessons and stories, hosted by farmers, makers and long-time neighbours.</p>
       <ul className="ec-strip">{d.experiences.slice(0, 6).map((e) => <li key={e.id}><ExperienceCard e={e} labels={d.categories} /></li>)}</ul>
-      <p><Link to="/elders">See all Elder Connections</Link></p>
+      <p><Link to="/elders">See all Community Connections</Link></p>
     </section>
   );
 }
@@ -448,9 +448,9 @@ const mod: ModuleWeb = {
     { path: '/elders/hosts/:id', element: <HostPage /> },
     { path: '/elders/offers/:id', element: <OfferPage /> },
   ],
-  nav: [{ label: 'Elder Connections', to: '/elders' }],
+  nav: [],
   slots: {
-    'home-sections': () => <HomeStrip />,
+    'things-to-do-top': () => <HomeStrip />,
     'business-page-sidebar': (props) => <VisitHere businessId={props.businessId as string | undefined} />,
   },
 };

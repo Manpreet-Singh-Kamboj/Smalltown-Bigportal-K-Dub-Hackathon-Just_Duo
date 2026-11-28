@@ -1,7 +1,7 @@
 // Modules may import ONLY from '@web-platform'.
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { api, ApiError, track, useSession, type ModuleWeb } from '@web-platform';
+import { api, ApiError, Slot, track, useSession, type ModuleWeb } from '@web-platform';
 import './events.css';
 
 const TZ = 'America/Toronto';
@@ -35,7 +35,7 @@ function Badges({ e }: { e: Ev }) {
     <div className="wk-badges">
       {e.free ? <span className="wk-badge">Free</span> : null}
       {e.repeats ? <span className="wk-badge">Repeats</span> : null}
-      {e.source === 'elder-connections' ? <span className="wk-badge elder">Elder Connections</span> : null}
+      {e.source === 'elder-connections' ? <span className="wk-badge elder">Community Connections</span> : null}
       {e.eventStatus !== 'scheduled' ? <span className="wk-badge warn">{e.eventStatus.replace('_', ' ')}</span> : null}
       {e.going >= 5 ? <span className="wk-badge">{e.going} going</span> : null}
     </div>
@@ -124,6 +124,8 @@ function Hub() {
         ))}
         <li><button type="button" className="chip" aria-pressed={free} onClick={() => set('free', free ? '' : '1')}>Free only</button></li>
       </ul>
+
+      <Slot name="things-to-do-top" />
 
       {user && plans.length ? (
         <section aria-labelledby="my-plans">

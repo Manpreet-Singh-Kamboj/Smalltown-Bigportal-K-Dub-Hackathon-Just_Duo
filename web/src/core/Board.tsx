@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { api, ApiError, track, useSession } from '@web-platform';
+import { LoadMore } from './LoadMore';
 import { prettyDate, prettyDateTime, prettyPlace } from './components';
 
 export const KINDS: Record<string, string> = {
@@ -31,7 +32,23 @@ function Kind({ kind }: { kind: string }) {
   return <span className={`kind kind-${kind}`}>{KINDS[kind] ?? kind}</span>;
 }
 
-/** The public community board: approved posts, newest first. */
+/** The board is for neighbours who have signed in. Visitors are asked to sign in first. */
+export function MembersOnly({ children }: { children: ReactNode }) {
+  const { user, loading } = useSession();
+  if (loading) return <main aria-busy="true"><p>Loading...</p></main>;
+  if (!user) {
+    return (
+      <main>
+        <h1>Community board</h1>
+        <p className="lead">The community board is for people who live in Fergie. Sign in to read it and to post.</p>
+        <p><Link className="button" to="/login">Sign in</Link></p>
+      </main>
+    );
+  }
+  return <>{children}</>;
+}
+
+/** The community board: approved posts, newest first. */
 export function Board() {
   const { user } = useSession();
   const [params, setParams] = useSearchParams();
@@ -48,7 +65,7 @@ export function Board() {
       if (kind) qs.set('kind', kind);
       if (hood) qs.set('neighbourhood', hood);
       if (params.get('q')) qs.set('q', params.get('q')!);
-      api<{ total: number; posts: PostSummary[] }>(`/api/board?${qs}`).then((d) => {
+      return api<{ total: number; posts: PostSummary[] }>(`/api/board?${qs}`).then((d) => {
         setTotal(d.total);
         setPosts((old) => (offset ? [...(old ?? []), ...d.posts] : d.posts));
       });
@@ -134,7 +151,7 @@ export function Board() {
               </li>
             ))}
           </ul>
-          {posts.length < total && <p><button type="button" className="quiet" onClick={() => load(posts.length)}>Show more posts</button></p>}
+          {posts.length < total && <LoadMore onLoad={() => load(posts.length)} label="Show more posts" />}
         </>
       )}
     </main>

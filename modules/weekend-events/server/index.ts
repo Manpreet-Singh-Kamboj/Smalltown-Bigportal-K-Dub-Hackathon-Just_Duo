@@ -95,7 +95,7 @@ const plugin: FastifyPluginAsync = async (app) => {
   });
 
   // The hub list: this weekend, or the next few weeks. Also folds in anything other modules
-  // put in the "weekend" feed (for example Elder Connections experiences).
+  // put in the "weekend" feed (for example Community Connections experiences).
   app.get('/events', async (req) => {
     const q = z.object({ scope: z.enum(['weekend', 'upcoming']).default('weekend'), type: z.enum(TYPES).optional(), free: z.enum(['1']).optional(), limit: z.coerce.number().int().min(1).max(100).default(60) }).parse(req.query);
     const now = new Date();

@@ -319,7 +319,7 @@ const plugin: FastifyPluginAsync = async (app) => {
     const next = upcoming(e)[0];
     const url = `${publicBase()}/elders/experiences/${e.id}`;
     return {
-      title: `${e.title} | Elder Connections, Fergie`,
+      title: `${e.title} | Community Connections, Fergie`,
       description: `${e.summary} Hosted by ${host?.name ?? 'a Fergie neighbour'}. Free.`.slice(0, 220),
       canonicalUrl: url,
       jsonLd: next

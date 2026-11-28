@@ -22,7 +22,7 @@ export default async function importData() {
   const idBySeed = new Map((await db.select({ id: users.id, seedId: users.seedId }).from(users)).map((u) => [u.seedId, u.id]));
   const actor = { id: null, role: 'system' } as const;
   const put = (entityType: string, id: string, record: unknown) =>
-    applyChange({ entityType, entityId: id, actor, source: 'import', reason: 'Elder Connections seed data', change: () => record as Json });
+    applyChange({ entityType, entityId: id, actor, source: 'import', reason: 'Community Connections seed data', change: () => record as Json });
 
   const haveHosts = new Set((await db.select({ id: ecHosts.id }).from(ecHosts)).map((r) => r.id));
   const hosts = file.hosts.filter((h) => !haveHosts.has(h.id));

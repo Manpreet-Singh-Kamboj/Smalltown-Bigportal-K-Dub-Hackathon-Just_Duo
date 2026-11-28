@@ -72,19 +72,15 @@ interface Example { id: string; title: string; maker: string | null; date: strin
 const initials = (name: string) => name.split(/\s+/).map((p) => p[0]).slice(0, 2).join('').toUpperCase();
 const TINTS = ['var(--tint)', '#f7e7bd', '#dcebdd', '#efe1ec', '#d9e8f0'];
 
-/** Fergie's artists and makers. Pictures are placeholders; no work is sold here. */
-export function Makers() {
+/** Fergie's artists and makers (shown inside the Shops and services page). Pictures are placeholders; no work is sold here. */
+export function MakersView() {
   const [d, setD] = useState<{ makers: Maker[]; examples: Example[] } | null>(null);
   useEffect(() => {
-    document.title = 'Makers and artists | Fergie';
     api<typeof d>('/api/makers').then(setD);
   }, []);
   return (
-    <main>
-      <div className="page-head">
-        <h1>Makers and artists</h1>
-        <p>The painters, potters, writers and musicians who work in Fergie. Follow their own sites to see or buy their work.</p>
-      </div>
+    <>
+      <p className="lead">The painters, potters, writers and musicians who work in Fergie. Follow their own sites to see or buy their work.</p>
       {!d ? <p>Loading...</p> : (
         <>
           <ul className="card-grid">
@@ -115,7 +111,7 @@ export function Makers() {
           </section>
         </>
       )}
-    </main>
+    </>
   );
 }
 

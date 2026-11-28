@@ -1,4 +1,4 @@
-"""Builds the Elder Connections data for the fictional town of Fergie.
+"""Builds the Community Connections data for the fictional town of Fergie.
 
 Run from the repo root:  python modules/elder-connections/data/generate.py
 

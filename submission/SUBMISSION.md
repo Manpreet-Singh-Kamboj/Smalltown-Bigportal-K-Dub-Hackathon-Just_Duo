@@ -20,7 +20,7 @@ If judges can't reach it from this file, they can't judge it.
 
 ## What we built
 
-A portal for the fictional town of Fergie, for residents, visitors and the people who run local businesses. Residents find shops and services, read and post on the community board, and see what is on this weekend. Owners keep their own page up to date in five minutes a week. Our own module, Elder Connections, lets farmers, makers and long-time neighbours open their doors (barn visits, canning lessons, stories) and offer to mentor younger people. Any other town can swap in its own `town.json` and data.
+A portal for the fictional town of Fergie, for residents, visitors and the people who run local businesses. Residents find shops and services, read and post on the community board, and see what is on this weekend. Owners keep their own page up to date in five minutes a week. Our own module, Community Connections, lets farmers, makers and long-time neighbours open their doors (barn visits, canning lessons, stories) and offer to mentor younger people. Any other town can swap in its own `town.json` and data.
 
 **Live URL:** <!-- Team: Required. Must work for the whole judging period. The video doesn't replace it. -->
 
@@ -56,7 +56,7 @@ npm install
 npm run db:migrate          # core tables, plus each enabled module's own tables
 npm run storage:setup       # creates the public "images" bucket (once)
 npm run db:seed             # Fergie businesses, people, board and consented activity (safe to re-run)
-npm run db:seed-modules     # events, RSVPs and Elder Connections data for the enabled modules
+npm run db:seed-modules     # events, RSVPs and Community Connections data for the enabled modules
 npm run dev                 # web on :5173, API on :3000
 # or, as one service:  npm run build && npm start
 npm test                    # unit and architecture tests
@@ -77,7 +77,7 @@ Deploying: a `Dockerfile` and `render.yaml` are included (one Node service; set 
 | C1. Logins, with roles enforced on the server | Yes | `/login`; every route checks the role on the server (`requireRole`, `requireSignedIn`, `managerRole`) | |
 | C2. Business directory, useful without logging in | Yes | `/directory`, `/` | |
 | C3. Claimable business pages that verified owners can edit | Yes | `/business/:id`, `/my-business` | |
-| C4. Community board, with shareable posts | Yes | `/board`, `/board/:id` (share previews and JSON-LD in the HTML) | |
+| C4. Community board, with shareable posts | Yes | `/board`, `/board/:id` (members-only: signed-in residents; a shared link shows a generic preview without the post text) | |
 | C5. Admin review queue | Yes, with changelog and rollback | `/admin` (Queue and History tabs) | |
 
 ---
@@ -88,9 +88,9 @@ Deploying: a `Dockerfile` and `render.yaml` are included (one Node service; set 
 
 | Module | What it does | Where to see it |
 |---|---|---|
-| Elder Connections (our idea) | Hosts (farms, makers, groups, retired neighbours) offer experiences with dated sessions. Residents reserve places. Older residents publish a "what I can offer" mentoring profile; younger residents say hello and the elder decides. Hosts and profiles are admin-reviewed. Only first name and last initial, or a business or group name, are public. Hosts see counts, never names, and only counts of 5 or more. | `/elders`; `modules/elder-connections/` |
+| Community Connections (our idea) | Hosts (farms, makers, groups, retired neighbours) offer experiences with dated sessions. Residents reserve places. Older residents publish a "what I can offer" mentoring profile; younger residents say hello and the elder decides. Hosts and profiles are admin-reviewed. Only first name and last initial, or a business or group name, are public. Hosts see counts, never names, and only counts of 5 or more. | `/elders`; `modules/elder-connections/` |
 | Owner with 5 minutes a week | A weekly one-tap "my hours are right" (or a short note about this week), post or take down a deal, and a short traffic summary (grouped, with a minimum group size of 5). Owners only. A public "hours confirmed this week" line shows on the business page. | `/my-week`; `modules/owner-weekly/` |
-| Something to do this weekend | Events hub: this weekend and coming up, repeating events expanded in Toronto time, RSVPs (counts only), add to calendar (.ics), share, suggest an event through the review queue. It also shows Elder Connections sessions, through a shared feed (no module imports another). | `/events`; `modules/weekend-events/` |
+| Something to do this weekend | Events hub: this weekend and coming up, repeating events expanded in Toronto time, RSVPs (counts only), add to calendar (.ics), share, suggest an event through the review queue. It also shows Community Connections sessions, through a shared feed (no module imports another). | `/events`; `modules/weekend-events/` |
 
 ---
 
@@ -115,7 +115,7 @@ The weekend-events and owner-weekly modules add no dataset of their own. They lo
 - **Groups, never named people.** Businesses and hosts see counts only, and a count under 5 is hidden (`MIN_GROUP_SIZE`). Owner traffic summaries are built from sessions of visitors who accepted the cookie banner, with no account or cookie id kept. Event and experience RSVPs show counts to others.
 - **Nothing public without a human check, except a verified owner editing their own page.** Hosts, mentoring profiles, new experiences, suggested events, board posts, claims and edits all go through the review queue. Replies are the one exception: they appear at once and are checked after the fact (three reports hide one automatically), because a board with every reply held would not feel like a conversation.
 - **Older readers first.** 18px text, 44px targets, visible focus, a mobile menu, and plain buttons for everything that also has drag and drop.
-- **Hardest to honour: safety around mentoring.** Elder Connections puts older and younger residents in touch. We reduced the risk: only first name and last initial are shown; no phone, email or address is ever shown; the elder decides whether to answer; every profile and host is reviewed; the page tells people to meet in a public place or at a host's site. **This is still a risk a real town would need a policy for** (checks for people who work with children, an age rule for requests), and we did not build that.
+- **Hardest to honour: safety around mentoring.** Community Connections puts older and younger residents in touch. We reduced the risk: only first name and last initial are shown; no phone, email or address is ever shown; the elder decides whether to answer; every profile and host is reviewed; the page tells people to meet in a public place or at a host's site. **This is still a risk a real town would need a policy for** (checks for people who work with children, an age rule for requests), and we did not build that.
 - **Risk to businesses:** a verified owner's deal goes live straight away (it is their own page). Every deal is in the page's history and an admin can roll it back.
 
 ---
@@ -125,7 +125,7 @@ The weekend-events and owner-weekly modules add no dataset of their own. They lo
 - **Look: "Retro Calligraphic" letterpress poster style.** Chosen for Fergie's Scottish roots, hand-painted shop signs and summer-theatre posters. We adjusted it for older readers: 18px body text, long paragraphs in a plain readable font (Macondo is used for headings, navigation and buttons only), darker link blue for contrast, dark text on blue buttons, 44px minimum touch targets and a thick focus ring. Fonts are self-hosted through `@fontsource` (no Google request).
 - **Town photos are real stand-ins.** Five openly licensed Wikimedia Commons photos of Ontario places (Fergus, St. Marys, Guelph) are shown on the home page, each credited with its licence and labelled as a stand-in because Fergie is fictional. We left out a photo with identifiable crowds.
 
-- **One shared feed instead of module-to-module imports.** The weekend hub shows Elder Connections sessions. Elder Connections registers a source in the platform's `weekend` feed and the hub reads it. If Elder Connections is off, the hub simply has nothing from it. Neither module imports the other.
+- **One shared feed instead of module-to-module imports.** The weekend hub shows Community Connections sessions. Community Connections registers a source in the platform's `weekend` feed and the hub reads it. If Community Connections is off, the hub simply has nothing from it. Neither module imports the other.
 - **Named slots.** Modules add to core pages only through `home-sections`, `business-page-sidebar` and `business-manage-top`. Switch a module off and its slot is empty.
 - **Migrations for modules.** Each module has its own Drizzle config and `__migrations_<id>` table. A tiny stand-in for the core `users` or `businesses` table sits in each module schema so foreign keys can point at core tables, and the config filters to the module's own table prefix (`tablesFilter`), so a module never creates or alters a core table.
 - **Events, experiences, offers and check-ins are stored as one JSON record each** and registered with the changelog, so every change is logged and can be rolled back. RSVPs, reactions and introduction requests are not logged this way: they are per-person actions rather than published content.
@@ -153,7 +153,7 @@ The weekend-events and owner-weekly modules add no dataset of their own. They lo
 - **Erasure.** Asking for personal details to be removed does not yet scrub old changelog snapshots.
 - **Gallery column count** cannot be chosen.
 - **Events:** a resident cannot edit or cancel an event they suggested after approval, and an admin edits events only through rollback or the database. Seed queue items of kind `event` and `creator_work` have no structured payload and can be rejected but not approved.
-- **Elder Connections:** no age rule or background check on mentoring requests; introductions show only the request text, with no back-and-forth chat. Sessions are generated relative to the seed's "today" (20 Nov 2026).
+- **Community Connections:** no age rule or background check on mentoring requests; introductions show only the request text, with no back-and-forth chat. Sessions are generated relative to the seed's "today" (20 Nov 2026).
 - **Untested paths:** the board's three-reports auto-hide was only code-reviewed because the seed replies could not reach it; the Dockerfile and `render.yaml` have not been run.
 - **Stretch modules not built:** The new neighbour, Word of mouth.
 - **Bounties:** none chosen.
@@ -162,7 +162,7 @@ The weekend-events and owner-weekly modules add no dataset of their own. They lo
 
 ## How we used AI
 
-Cursor with an AI coding assistant wrote most of the code, under a rules file we wrote (`AGENTS.md`) that fixed the stack, the adapter pattern, removable modules, the changelog and the no-payments rule. It helped most with the scaffolding, the changelog and queue plumbing, and writing the tests. We overruled it on the look (the first design was rejected and redone), on colours that touched each other, and on scope: payments and AI-generated images were ruled out. **No data was written by AI by hand.** The Elder Connections records are produced by a script that always gives the same output.
+Cursor with an AI coding assistant wrote most of the code, under a rules file we wrote (`AGENTS.md`) that fixed the stack, the adapter pattern, removable modules, the changelog and the no-payments rule. It helped most with the scaffolding, the changelog and queue plumbing, and writing the tests. We overruled it on the look (the first design was rejected and redone), on colours that touched each other, and on scope: payments and AI-generated images were ruled out. **No data was written by AI by hand.** The Community Connections records are produced by a script that always gives the same output.
 
 ---
 

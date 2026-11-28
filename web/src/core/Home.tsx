@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { api, Slot } from '@web-platform';
+import { api, Slot, useModules, useSession } from '@web-platform';
 import { BusinessCard, prettyDate, prettyPlace } from './components';
 import { Rail } from './Rail';
 import type { BusinessSummary } from './types';
@@ -46,8 +46,63 @@ const HOOD_PHOTOS: Record<string, [string, string]> = {
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
+const initials = (name: string) => name.split(/\s+/).map((w) => w[0]).filter(Boolean).slice(0, 2).join('').toUpperCase();
+
+/** Local news as a row of tilted cards: the one in the middle is sharp, its neighbours are soft. */
+function NewsStage({ stories }: { stories: Story[] }) {
+  const [at, setAt] = useState(0);
+  const last = stories.length - 1;
+  const go = (n: number) => setAt(Math.max(0, Math.min(last, n)));
+  return (
+    <div
+      className="stage"
+      role="group"
+      aria-roledescription="carousel"
+      aria-label="Local news"
+      tabIndex={0}
+      onKeyDown={(e) => {
+        if (e.key === 'ArrowRight') go(at + 1);
+        if (e.key === 'ArrowLeft') go(at - 1);
+      }}
+    >
+      <div className="stage-track">
+        {stories.map((s, i) => {
+          const off = i - at;
+          if (Math.abs(off) > 2) return null;
+          const active = off === 0;
+          return (
+            <article
+              key={s.id}
+              className={`stage-card${active ? ' active' : ''}`}
+              style={{ ['--off' as string]: off }}
+              aria-hidden={active ? undefined : true}
+              onClick={active ? undefined : () => go(i)}
+            >
+              <header>
+                <span className="stage-avatar" aria-hidden="true">{initials(s.outlet)}</span>
+                <span><strong>{s.outlet}</strong><small>{prettyDate(s.published)}</small></span>
+              </header>
+              <p className="stage-tag">{s.section}</p>
+              <h3>{s.headline}</h3>
+              <p className="stage-sum">{s.summary}</p>
+              <a className="stage-read" href={s.url} target="_blank" rel="noopener noreferrer" tabIndex={active ? 0 : -1}>Read full story &rarr;</a>
+            </article>
+          );
+        })}
+      </div>
+      <div className="stage-controls">
+        <button type="button" className="ghost" onClick={() => go(at - 1)} disabled={at === 0} aria-label="Previous story">&larr;</button>
+        <span aria-live="polite">{at + 1} of {stories.length}</span>
+        <button type="button" className="ghost" onClick={() => go(at + 1)} disabled={at === last} aria-label="Next story">&rarr;</button>
+      </div>
+    </div>
+  );
+}
+
 export function Home() {
   const navigate = useNavigate();
+  const modules = useModules();
+  const { user } = useSession();
   const [data, setData] = useState<{ town: TownInfo; notices: Notice[]; stories: Story[]; photos: Photo[] } | null>(null);
   const [summary, setSummary] = useState<{ total: number; openNow: number } | null>(null);
   const [open, setOpen] = useState<BusinessSummary[]>([]);
@@ -85,6 +140,11 @@ export function Home() {
             <input id="hero-q" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search a shop, a service, a name..." />
             <button>Search</button>
           </form>
+          <nav className="hero-links" aria-label="Quick links">
+            <Link className="button" to="/directory">Shops and services</Link>
+            {user && <Link className="button" to="/board">Community board</Link>}
+            {modules.flatMap((m) => m.nav).map((n) => <Link key={n.to} className="button" to={n.to}>{n.label}</Link>)}
+          </nav>
           <ul className="hero-stats">
             {summary && <li><strong>{summary.openNow}</strong> places open right now</li>}
             {summary && <li><strong>{summary.total}</strong> local businesses</li>}
@@ -118,10 +178,6 @@ export function Home() {
                 {town.nearby_places.map((n) => `${n.drive_minutes} minutes from ${n.name}`).join(', ').replace(/, ([^,]*)$/, ' and $1')}.
                 This site is run for the town, not for a platform: every shop, event and neighbour here is local.
               </p>
-              <div className="row">
-                <Link className="button" to="/directory">Browse shops and services</Link>
-                <Link className="button ghost" to="/board">Visit the community board</Link>
-              </div>
             </div>
             <dl className="glance" aria-label="Fergie at a glance">
               <div><dt>Nickname</dt><dd>{town.nickname}</dd></div>
@@ -134,6 +190,21 @@ export function Home() {
         )}
 
         <Slot name="home-sections" />
+
+        {town && (
+          <section aria-labelledby="year-h">
+            <h2 id="year-h">Fergie's year</h2>
+            <Rail label="Fergie's year, month by month" className="timeline">
+              {[...town.annual_events].sort((a, b) => b.month - a.month).map((e) => (
+                <li key={e.name} className={e.month === thisMonth ? 'now' : ''}>
+                  <span className="month">{MONTHS[e.month - 1]}</span>
+                  <span className="dot" aria-hidden="true" />
+                  <span className="what">{e.name}</span>
+                </li>
+              ))}
+            </Rail>
+          </section>
+        )}
 
         {open.length > 0 && (
           <section aria-labelledby="open-h">
@@ -170,7 +241,10 @@ export function Home() {
 
         {data && (data.notices.length > 0 || data.stories.length > 0) && (
           <section aria-labelledby="news-h">
-            <h2 id="news-h">What's happening</h2>
+            <div className="section-head">
+              <h2 id="news-h">What's happening</h2>
+              {user && <Link to="/board">More from neighbours on the community board</Link>}
+            </div>
             <div className="tabs" role="tablist" aria-label="Town notices and local news">
               <button role="tab" id="tab-notices" aria-selected={tab === 'notices'} aria-controls="panel-notices" className={`chip${tab === 'notices' ? ' on' : ''}`} onClick={() => setTab('notices')}>From the town office</button>
               <button role="tab" id="tab-news" aria-selected={tab === 'news'} aria-controls="panel-news" className={`chip${tab === 'news' ? ' on' : ''}`} onClick={() => setTab('news')}>Local news</button>
@@ -188,24 +262,7 @@ export function Home() {
             ) : (
               <div role="tabpanel" id="panel-news" aria-labelledby="tab-news">
                 <p className="muted">Headlines from Fergie's own newspapers. Each one takes you to the paper's site.</p>
-                <div className="news-layout">
-                  {data.stories[0] && (
-                    <article className="featured">
-                      <span className="tag">{data.stories[0].section}</span>
-                      <a className="headline big" href={data.stories[0].url} target="_blank" rel="noopener noreferrer">{data.stories[0].headline}</a>
-                      <p>{data.stories[0].summary}</p>
-                      <p className="muted">{data.stories[0].outlet}, {prettyDate(data.stories[0].published)}</p>
-                    </article>
-                  )}
-                  <ul className="feed one">
-                    {data.stories.slice(1).map((s) => (
-                      <li key={s.id}>
-                        <a className="headline" href={s.url} target="_blank" rel="noopener noreferrer">{s.headline}</a>
-                        <p className="muted">{s.outlet}, {prettyDate(s.published)}</p>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
+                <NewsStage stories={data.stories} />
               </div>
             )}
           </section>
@@ -220,7 +277,7 @@ export function Home() {
           <div>
             <h3>Live here?</h3>
             <p>Post to the community board, flag a mistake or offer a hand to a neighbour.</p>
-            <Link to="/board">Open the board</Link>
+            {user ? <Link to="/board">Open the board</Link> : <Link to="/login">Sign in to join the board</Link>}
           </div>
           <div>
             <h3>Run a business?</h3>
@@ -251,20 +308,6 @@ export function Home() {
           </section>
         )}
 
-        {town && (
-          <section aria-labelledby="year-h">
-            <h2 id="year-h">Fergie's year</h2>
-            <Rail label="Fergie's year, month by month" className="timeline">
-              {[...town.annual_events].sort((a, b) => b.month - a.month).map((e) => (
-                <li key={e.name} className={e.month === thisMonth ? 'now' : ''}>
-                  <span className="month">{MONTHS[e.month - 1]}</span>
-                  <span className="dot" aria-hidden="true" />
-                  <span className="what">{e.name}</span>
-                </li>
-              ))}
-            </Rail>
-          </section>
-        )}
 
         {town && (
           <section aria-labelledby="hoods-h">
