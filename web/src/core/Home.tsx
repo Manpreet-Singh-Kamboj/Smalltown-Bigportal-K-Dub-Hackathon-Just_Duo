@@ -87,12 +87,13 @@ export function Home() {
 
       <main className="wide">
         {cats.length > 0 && (
-          <section className="cat-strip" aria-label="Browse by category">
-            <Rail label="Categories" className="slim">
+          <section className="cat-strip" aria-labelledby="cats-h">
+            <h2 id="cats-h" className="plain-h">Find what you need</h2>
+            <ul className="cat-grid">
               {cats.map((c) => (
-                <li key={c.id}><Link className="cat-pill" to={`/directory?category=${c.id}`}>{c.name}<span>{c.count}</span></Link></li>
+                <li key={c.id}><Link className="cat-tile" to={`/directory?category=${c.id}`}><strong>{c.name}</strong><span>{c.count} places</span></Link></li>
               ))}
-            </Rail>
+            </ul>
           </section>
         )}
 
@@ -129,9 +130,9 @@ export function Home() {
               <h2 id="open-h">Open right now</h2>
               <Link to="/directory?open=1">See everything that's open</Link>
             </div>
-            <Rail label="Places open right now">
-              {open.map((b) => <BusinessCard key={b.id} b={b} />)}
-            </Rail>
+            <ul className="open-grid">
+              {open.slice(0, 6).map((b) => <BusinessCard key={b.id} b={b} />)}
+            </ul>
           </section>
         )}
 
@@ -139,22 +140,20 @@ export function Home() {
           <section aria-labelledby="photos-h">
             <h2 id="photos-h">Fergie in pictures</h2>
             <p className="muted">Fergie is a fictional town, so these are real, openly licensed photos of the Ontario towns and rivers it is modelled on, used as stand-ins.</p>
-            <Rail label="Photos of the towns Fergie is modelled on" className="photos">
+            <div className="mosaic">
               {data.photos.map((p) => (
-                <li key={p.id}>
-                  <figure className="shot">
-                    <img src={`/${p.file}`} alt={p.alt} loading="lazy" />
-                    <figcaption>
-                      {p.caption}
-                      <span className="credit">
-                        Photo: {p.artist}, {p.license_url ? <a href={p.license_url} target="_blank" rel="noreferrer">{p.license}</a> : p.license},{' '}
-                        <a href={p.source.url} target="_blank" rel="noreferrer">via Wikimedia Commons</a>
-                      </span>
-                    </figcaption>
-                  </figure>
-                </li>
+                <figure key={p.id} className={`tile tile-${p.id}`}>
+                  <img src={`/${p.file}`} alt={p.alt} loading="lazy" />
+                  <figcaption>
+                    <span>{p.caption}</span>
+                    <small>
+                      Photo: {p.artist.split(' from ')[0]}, {p.license_url ? <a href={p.license_url} target="_blank" rel="noreferrer">{p.license}</a> : p.license},{' '}
+                      <a href={p.source.url} target="_blank" rel="noreferrer">Wikimedia Commons</a>
+                    </small>
+                  </figcaption>
+                </figure>
               ))}
-            </Rail>
+            </div>
           </section>
         )}
 
@@ -178,19 +177,46 @@ export function Home() {
             ) : (
               <div role="tabpanel" id="panel-news" aria-labelledby="tab-news">
                 <p className="muted">Headlines from Fergie's own newspapers. Each one takes you to the paper's site.</p>
-                <ul className="feed">
-                  {data.stories.map((s) => (
-                    <li key={s.id}>
-                      <a className="headline" href={s.url} target="_blank" rel="noopener noreferrer">{s.headline}</a>
-                      <p className="muted">{s.outlet}, {prettyDate(s.published)}</p>
-                      <p>{s.summary}</p>
-                    </li>
-                  ))}
-                </ul>
+                <div className="news-layout">
+                  {data.stories[0] && (
+                    <article className="featured">
+                      <span className="tag">{data.stories[0].section}</span>
+                      <a className="headline big" href={data.stories[0].url} target="_blank" rel="noopener noreferrer">{data.stories[0].headline}</a>
+                      <p>{data.stories[0].summary}</p>
+                      <p className="muted">{data.stories[0].outlet}, {prettyDate(data.stories[0].published)}</p>
+                    </article>
+                  )}
+                  <ul className="feed one">
+                    {data.stories.slice(1).map((s) => (
+                      <li key={s.id}>
+                        <a className="headline" href={s.url} target="_blank" rel="noopener noreferrer">{s.headline}</a>
+                        <p className="muted">{s.outlet}, {prettyDate(s.published)}</p>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
               </div>
             )}
           </section>
         )}
+
+        <section className="paths" aria-label="Ways to use this site">
+          <div>
+            <h3>Visiting?</h3>
+            <p>See what is open, what is on this weekend and where to park.</p>
+            <Link to="/directory?open=1">What's open now</Link>
+          </div>
+          <div>
+            <h3>Live here?</h3>
+            <p>Post to the community board, flag a mistake or offer a hand to a neighbour.</p>
+            <Link to="/board">Open the board</Link>
+          </div>
+          <div>
+            <h3>Run a business?</h3>
+            <p>Claim your page for free, keep your hours right and post a deal.</p>
+            <Link to="/directory">Find your business</Link>
+          </div>
+        </section>
 
         {town && (
           <section aria-labelledby="places-h">
@@ -227,9 +253,14 @@ export function Home() {
           <section aria-labelledby="hoods-h">
             <h2 id="hoods-h">Neighbourhoods</h2>
             <p className="muted">Pick one to see what is there.</p>
-            <ul className="chips">
-              {town.neighbourhoods.map((n) => (
-                <li key={n.id}><Link className="chip-link" to={`/directory?q=${encodeURIComponent(n.name)}`}>{n.name}</Link></li>
+            <ul className="hood-grid">
+              {town.neighbourhoods.map((n, i) => (
+                <li key={n.id}>
+                  <Link className={`hood hood-${i % 6}`} to={`/directory?q=${encodeURIComponent(n.name)}`}>
+                    <strong>{n.name}</strong>
+                    <span>{n.streets.slice(0, 3).join(', ')}{n.streets.length > 3 ? '...' : ''}</span>
+                  </Link>
+                </li>
               ))}
             </ul>
           </section>

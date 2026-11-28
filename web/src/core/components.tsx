@@ -9,19 +9,19 @@ export function DoorSign({ status, large = false }: { status: OpenStatus; large?
   return (
     <div className={`status-pill ${state}${large ? ' large' : ''}`} role="status">
       <span className="dot" aria-hidden="true" />
-      <span className="status-word">{word}</span>
+      {!note.toLowerCase().startsWith(word.toLowerCase()) && <span className="status-word">{word}</span>}
       {note && <span className="status-note">{note}</span>}
     </div>
   );
 }
 
 const GRADIENTS = [
-  ['#0e7c86', '#2cb5a8'],
-  ['#5b3fd1', '#9a6bff'],
-  ['#d9482b', '#ff8a5b'],
-  ['#1f6fd6', '#59a8ff'],
-  ['#b8326e', '#ff6fa3'],
-  ['#2f8a4d', '#6dd490'],
+  ['#1f5a43', '#3f8a65'],
+  ['#a6382b', '#d4694f'],
+  ['#2b6f8f', '#5aa0bf'],
+  ['#7b3f6e', '#a8689a'],
+  ['#8a5a14', '#c08a2e'],
+  ['#3d5a2a', '#6f9150'],
 ];
 function gradientFor(key: string) {
   let n = 0;
