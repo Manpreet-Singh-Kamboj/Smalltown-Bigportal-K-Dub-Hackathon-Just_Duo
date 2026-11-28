@@ -10,12 +10,11 @@
     "forceConsistentCasingInFileNames": true,
     "isolatedModules": true,
     "noEmit": true,
-    "baseUrl": ".",
     "paths": {
-      "@platform": ["server/src/platform/index.ts"],
-      "@platform/*": ["server/src/platform/*"],
-      "@web-platform": ["web/src/platform/index.ts"],
-      "@web-platform/*": ["web/src/platform/*"]
+      "@platform": ["./server/src/platform/index.ts"],
+      "@platform/*": ["./server/src/platform/*"],
+      "@web-platform": ["./web/src/platform/index.ts"],
+      "@web-platform/*": ["./web/src/platform/*"]
     }
   }
 }
