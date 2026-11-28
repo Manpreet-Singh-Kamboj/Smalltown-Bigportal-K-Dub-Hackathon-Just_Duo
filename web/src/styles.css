@@ -288,11 +288,7 @@ table.data th { background: var(--tint); font-family: var(--sign); font-size: 1r
 .feed p { margin: .25rem 0; }
 .headline { font-family: var(--sign); font-size: 1.3rem; }
 
-.places .rail > li { width: 17rem; padding: 1.2rem 1.2rem 1.4rem; border-radius: var(--radius); background: #e3efe6; border: 1px solid #bcd5c4; }
-.places .rail > li.kind-park, .places .rail > li.kind-trail { background: #e3efe6; border-color: #bcd5c4; }
-.places .rail > li.kind-landmark, .places .rail > li.kind-site { background: #f6e1dc; border-color: #e3b9b0; }
-.places .rail > li.kind-hall, .places .rail > li.kind-arena, .places .rail > li.kind-square { background: #dfeaf0; border-color: #b4cbd8; }
-.places .rail > li.kind-church, .places .rail > li.kind-school { background: #eadfe7; border-color: #cdb6c7; }
+.places .rail > li { width: 17rem; padding: 1.2rem 1.2rem 1.4rem; border-radius: var(--radius); background: var(--tint); border: 1px solid var(--line); }
 
 .timeline .rail { padding-top: 1.2rem; position: relative; }
 .timeline .rail > li { width: 12rem; display: grid; gap: .4rem; position: relative; padding-top: 0; }
@@ -308,7 +304,7 @@ table.data th { background: var(--tint); font-family: var(--sign); font-size: 1r
 /* Mixed layouts: tiles, grids, mosaic, pathways */
 .plain-h { border: none; margin-top: 0; padding: 0; font-size: 1.5rem; }
 .cat-grid { list-style: none; padding: 0; margin: .8rem 0 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(11.5rem, 1fr)); gap: .7rem; }
-.cat-tile { display: grid; gap: .1rem; padding: .7rem 1rem; min-height: 64px; border-radius: 12px; background: var(--paper); border: 1px solid var(--line); color: var(--ink); text-decoration: none; transition: transform .15s, box-shadow .15s; }
+.cat-tile { --dot: var(--primary); display: grid; gap: .1rem; padding: .7rem 1rem; min-height: 64px; border-radius: 12px; background: var(--tint); border: 1px solid var(--line); color: var(--ink); text-decoration: none; transition: transform .15s, box-shadow .15s; }
 .cat-tile strong { font-family: var(--sign); font-weight: 400; font-size: 1.1rem; line-height: 1.25; }
 .cat-tile span { font-family: var(--mono); font-size: .75rem; color: var(--muted); }
 .cat-tile:hover { border-color: var(--ink); transform: translateY(-2px); box-shadow: 0 4px 0 rgba(27, 42, 36, .25); }
@@ -368,16 +364,10 @@ table.data th { background: var(--tint); font-family: var(--sign); font-size: 1r
 .hood span { font-size: .85rem; }
 .hood:hover { color: #fff; box-shadow: var(--press-sm); }
 .hood:hover img { transform: scale(1.05); }
-.hood strong::before { content: ''; display: inline-block; width: .7rem; height: .7rem; margin-right: .55rem; border-radius: 50%; background: var(--dot); border: 2px solid #fff; vertical-align: .05em; }
-.hood-0 { --dot: var(--accent); } .hood-1 { --dot: #5fb0d3; } .hood-2 { --dot: #e0705f; }
-.hood-3 { --dot: #c78bbb; } .hood-4 { --dot: #e0a64a; } .hood-5 { --dot: #6fbf8d; }
+.hood strong::before { content: ''; display: inline-block; width: .7rem; height: .7rem; margin-right: .55rem; border-radius: 50%; background: var(--accent); vertical-align: .05em; }
 
 /* Category tiles in a rail */
 .cats .rail > li { width: 14rem; }
-.cat-tile.tone-0 { --dot: var(--primary); background: #e3efe6; border-color: #bcd5c4; }
-.cat-tile.tone-1 { --dot: var(--brick); background: #f6e1dc; border-color: #e3b9b0; }
-.cat-tile.tone-2 { --dot: var(--river); background: #dfeaf0; border-color: #b4cbd8; }
-.cat-tile.tone-3 { --dot: #c08a2e; background: #f7ecc9; border-color: #e2cf94; }
 .cats .cat-tile { height: 100%; min-height: 5.2rem; align-content: center; }
 
 /* Places facts */
