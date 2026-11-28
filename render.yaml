@@ -3,7 +3,7 @@ services:
   - type: web
     name: fergie-portal
     runtime: docker
-    plan: starter
+    plan: free # free plan sleeps after ~15 min idle; first visit then takes about a minute
     healthCheckPath: /api/health
     envVars:
       - key: NODE_ENV

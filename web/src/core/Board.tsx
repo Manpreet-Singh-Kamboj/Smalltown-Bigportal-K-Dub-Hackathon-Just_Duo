@@ -453,6 +453,7 @@ export function BoardPost() {
             <Reactions targetKind="post" targetId={post.id} kind={post.kind} data={post.reactions} mine={post.mine} onChanged={load} />
             <p className="row">
               <button type="button" className="quiet" onClick={() => void share()}>Share this post</button>
+              <Link className="button ghost small" to={`/board/${post.id}/flyer`}>Print a flyer with a QR code</Link>
               <button type="button" className="quiet" onClick={() => void copy()}>{copied ? 'Link copied' : 'Copy link'}</button>
             </p>
           </>

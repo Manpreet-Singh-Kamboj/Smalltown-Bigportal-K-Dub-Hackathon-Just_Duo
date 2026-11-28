@@ -22,7 +22,7 @@ export { registerQueueType, type QueueItem, type QueueTypeHandler } from './queu
 export { track, countByEntity, eventSchema, MIN_GROUP_SIZE } from './analytics/tracking';
 export { send as sendMessage } from './messaging/messaging';
 export { saveImage, deleteImage, StorageError } from './storage/storage';
-export { registerMeta, type PageMeta } from './meta';
+export { registerMeta, registerSitemap, escapeHtml, type PageMeta } from './meta';
 export { registerFeedSource, readFeed, type FeedItem, type FeedRange } from './feed';
 export { managerRole } from '../core/businesses/access';
 

@@ -9,6 +9,8 @@ import { MyBusiness } from './core/MyBusiness';
 import { Groups } from './core/Community';
 import { Admin } from './core/Admin';
 import { ProfilePage } from './core/Profile';
+import { BoardFlyer, BusinessPoster } from './core/Print';
+import { AiHelp } from './core/AiHelp';
 import { Board, BoardNew, BoardPost, MembersOnly } from './core/Board';
 
 export function App() {
@@ -68,10 +70,13 @@ export function App() {
           <Route path="/admin" element={<Admin />} />
           <Route path="/profile" element={<ProfilePage />} />
           <Route path="/groups" element={<Groups />} />
+          <Route path="/ai" element={<AiHelp />} />
           <Route path="/makers" element={<Navigate to="/directory?view=makers" replace />} />
           <Route path="/board" element={<Board />} />
           <Route path="/board/new" element={<MembersOnly><BoardNew /></MembersOnly>} />
           <Route path="/board/:id" element={<BoardPost />} />
+          <Route path="/board/:id/flyer" element={<BoardFlyer />} />
+          <Route path="/business/:id/poster" element={<BusinessPoster />} />
           {modules.flatMap((m) => m.routes).map((r) => (
             <Route key={r.path} path={r.path} element={r.element} />
           ))}
@@ -79,7 +84,7 @@ export function App() {
         </Routes>
       </div>
       <footer className="site-footer">
-        <p>Fergie is a fictional town. This portal runs on its own domain and sends people to local businesses, not away from them.</p>
+        <p>Fergie is a fictional town. This portal runs on its own domain and sends people to local businesses, not away from them. <Link to="/ai">Use Fergie with your own AI tools</Link></p>
       </footer>
       <CookieBanner />
     </>

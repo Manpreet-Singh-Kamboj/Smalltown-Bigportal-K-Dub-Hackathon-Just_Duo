@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { optional } from '../../config';
 import { applyChange } from '../../platform/changelog';
 import { getDb } from '../../platform/database';
-import { registerMeta } from '../../platform/meta';
+import { registerMeta, registerSitemap } from '../../platform/meta';
 import { requireResident, requireSignedIn } from '../../platform/http';
 import { managerRole } from '../businesses/access';
 import { boardPosts, boardReactions, boardReplies, boardReports, businesses, reviewQueue, users } from '../db/schema';
@@ -333,6 +333,11 @@ export async function boardRoutes(app: FastifyInstance) {
     });
     return { ok: true };
   });
+  registerSitemap(async () => {
+    const rows = await db.select({ id: boardPosts.id }).from(boardPosts).where(and(eq(boardPosts.status, 'approved'), isNull(boardPosts.deletedAt))).orderBy(desc(boardPosts.createdAt)).limit(500);
+    return rows.map((r) => `/board/${r.id}`);
+  });
+
   // Link previews and structured data for a post, written into the page by the server.
   registerMeta('/board/:id', async ({ id }) => {
     const [row] = await db.select().from(boardPosts).where(and(eq(boardPosts.id, id), eq(boardPosts.status, 'approved'), isNull(boardPosts.deletedAt)));

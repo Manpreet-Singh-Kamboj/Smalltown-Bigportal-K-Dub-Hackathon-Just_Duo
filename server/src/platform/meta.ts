@@ -9,6 +9,18 @@ export interface PageMeta {
   image?: string;
   canonicalUrl?: string;
   jsonLd?: Record<string, unknown> | Record<string, unknown>[];
+  /** Plain HTML placed inside the page for readers that do not run JavaScript. React replaces it when the app loads. */
+  bodyHtml?: string;
+}
+
+// Pages that belong in sitemap.xml. Core and modules each add their own list of paths.
+const sitemapSources: (() => Promise<string[]>)[] = [];
+export function registerSitemap(loader: () => Promise<string[]>) {
+  sitemapSources.push(loader);
+}
+export async function sitemapPaths(): Promise<string[]> {
+  const lists = await Promise.all(sitemapSources.map((load) => load().catch(() => [])));
+  return [...new Set(lists.flat())];
 }
 
 type Resolver = (params: Record<string, string>) => Promise<PageMeta | null>;
@@ -39,6 +51,8 @@ export async function resolveMeta(urlPath: string): Promise<PageMeta | null> {
 
 const esc = (s: string) =>
   s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+export const escapeHtml = (s: string) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
 export function metaToHtml(meta: PageMeta): string {
   const tags = [

@@ -173,7 +173,10 @@ The weekend-events and owner-weekly modules add no dataset of their own. They lo
 - **Rolling back an unclaim** restores the page's "verified" status but not the person's owner link, so they would have to claim it again.
 - **Business links from other pages** (for example a group's venue) show "not found" while that business is taken down.
 - **Demo-login cookie in production mode:** when we ran the built app locally over plain http, the admin session did not survive a page reload in the browser. Check the demo logins on the live URL before the deadline.
-- **Bounties:** none chosen.
+- **Bounties:** we are claiming three: The Lighthouse Keeper, Teach the Town to Fish and The Corkboard at the General Store (see "Bonus bounties claimed").
+- **MCP server is public and read-only.** It calls only the site's own public API with no login, so an AI tool sees what a signed-out visitor sees. It has no write tools. Its events lookup calls the Weekend events module's public URL and says "not switched on" if that module is off.
+- **QR codes** can only be made for our own page paths (business, board, event, experience), so the endpoint cannot make a code for any web address.
+- **Not validated offline:** we could not run Google's Rich Results Test or the Schema.org validator without a public URL. Run them on the live site before submitting.
 
 ---
 
@@ -204,7 +207,9 @@ Cursor with an AI coding assistant wrote most of the code, under a rules file we
 
 | Bounty | Evidence | Video timestamp |
 |---|---|---|
-| None chosen yet | | |
+| The Lighthouse Keeper | Every business page carries Schema.org JSON-LD (LocalBusiness subtype, address, geo, phone, `openingHoursSpecification`, `dateModified`) and the same facts as plain HTML in the first server response, so a crawler or AI assistant that runs no JavaScript still reads name, place and hours. Also `/sitemap.xml` (about 370 pages), `/robots.txt`, `/llms.txt`, and home-page WebSite/City data. Tests: `server/src/core/businesses/jsonld.test.ts`. Check: view-source on any `/business/<id>` page, or paste the live URL into the Rich Results Test and validator.schema.org. | TODO |
+| Teach the Town to Fish | A read-only MCP server at `/mcp` (five lookups: search businesses, one business, categories, what's on, community board) plus a plain-language `/ai` page: how to connect, four things to try with copy buttons, and how to check an AI's answer. Public data only, no write tools. Check: `/ai`, and connect any MCP-capable assistant to `<live URL>/mcp`. | TODO |
+| The Corkboard at the General Store | Printable shop-window poster with a QR code for each business (`/business/<id>/poster`, owners find it under "Window poster" when managing their page) and a printable flyer with a QR code for any approved board post (`/board/<id>/flyer`). Scans are counted as a "qr" source in the owner's weekly summary, shown only as a group of 5 or more. Check: open a poster, print preview, scan the code. | TODO |
 
 ## Logos, photos and category cards (decisions)
 - Business cards and the business page header use a banner coloured and patterned by category (generated shapes, not images). The logo sits on a white plate. With no logo, the business name is shown as a text logo.

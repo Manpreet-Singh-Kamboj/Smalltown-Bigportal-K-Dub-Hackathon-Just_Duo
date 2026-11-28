@@ -131,6 +131,12 @@ export function ManageBusiness({ business: b, as, takedownRequested, onChanged }
 
       <p role="status" aria-live="polite">{message}</p>
 
+      <section aria-labelledby="poster-h">
+        <h3 id="poster-h">Window poster</h3>
+        <p>Print a sign with a QR code for your shop window. Customers scan it to see your hours, deals and directions. Visits from the code show in your weekly summary as a group.</p>
+        <p><Link className="button ghost" to={`/business/${b.id}/poster`}>Make my poster</Link></p>
+      </section>
+
       <PageSettings business={b} as={as} requested={takedownRequested} onChanged={onChanged} />
     </section>
   );

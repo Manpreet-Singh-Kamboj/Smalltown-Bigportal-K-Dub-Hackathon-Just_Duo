@@ -61,7 +61,9 @@ export function BusinessPage() {
         if (!live || !d) return;
         setData(d);
         document.title = `${d.business.name} | Fergie`;
-        track({ eventType: 'page_view', entityType: 'business', entityId: d.business.id });
+        // A visit that began at a printed QR code is counted as coming from "qr" (shown to owners only as a group).
+        const fromQr = new URLSearchParams(window.location.search).get('src') === 'qr';
+        track({ eventType: 'page_view', entityType: 'business', entityId: d.business.id, meta: fromQr ? { referrer: 'qr' } : undefined });
       })
       .catch((e) => live && setError(e instanceof ApiError && e.status === 404 ? 'missing' : 'failed'));
     void loadMine();

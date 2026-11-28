@@ -2,12 +2,12 @@ import type { FastifyInstance } from 'fastify';
 import { and, asc, eq, ilike, isNull, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { getDb } from '../../platform/database';
-import { registerMeta } from '../../platform/meta';
+import { registerMeta, registerSitemap } from '../../platform/meta';
 import { optional } from '../../config';
 import { businessRoles, businesses, categories, users } from '../db/schema';
 import { openStatus } from '../businesses/hours';
 import { managerRole } from '../businesses/access';
-import { businessJsonLd } from '../businesses/jsonld';
+import { businessBodyHtml, businessJsonLd } from '../businesses/jsonld';
 import type { BusinessRecord } from '../businesses/store';
 
 /** Pages the owner took down are left out of every public list. */
@@ -44,6 +44,12 @@ function summary(b: BusinessRecord) {
 
 export async function businessRoutes(app: FastifyInstance) {
   const db = getDb();
+
+  // sitemap.xml: every public business page.
+  registerSitemap(async () => {
+    const rows = await db.select({ id: businesses.id }).from(businesses).where(and(isNull(businesses.deletedAt), shown));
+    return rows.map((r) => `/business/${r.id}`);
+  });
 
   app.get('/api/categories', async () => {
     const rows = await db
@@ -124,6 +130,7 @@ export async function businessRoutes(app: FastifyInstance) {
       description: [b.description, address?.street && `${address.street}, ${address.town}`].filter(Boolean).join(' '),
       canonicalUrl: `${publicBase()}/business/${b.id}`,
       jsonLd: businessJsonLd(b, publicBase()),
+      bodyHtml: businessBodyHtml(b, publicBase()),
     };
   });
 }

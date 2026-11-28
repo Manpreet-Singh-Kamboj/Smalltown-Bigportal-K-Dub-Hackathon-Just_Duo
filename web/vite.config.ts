@@ -15,6 +15,12 @@ export default defineConfig({
     port: 5173,
     // Modules live outside /web, so let Vite read the repo root.
     fs: { allow: [root] },
-    proxy: { '/api': 'http://localhost:3000' },
+    proxy: {
+      '/api': 'http://localhost:3000',
+      '/mcp': 'http://localhost:3000',
+      '/llms.txt': 'http://localhost:3000',
+      '/robots.txt': 'http://localhost:3000',
+      '/sitemap.xml': 'http://localhost:3000',
+    },
   },
 });

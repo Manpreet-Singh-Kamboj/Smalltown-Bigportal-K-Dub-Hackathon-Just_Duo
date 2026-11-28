@@ -12,6 +12,9 @@ import { ConflictError, RollbackError } from './platform/changelog';
 import { StorageError } from './platform/storage/storage';
 import { loadModules } from './platform/modules';
 import { metaToHtml, resolveMeta } from './platform/meta';
+import { seoRoutes } from './core/routes/seo';
+import { qrRoutes } from './core/routes/qr';
+import { mcpRoutes } from './core/routes/mcp';
 import { authRoutes } from './core/routes/auth';
 import { systemRoutes } from './core/routes/system';
 import { ownerRoutes } from './core/routes/owner';
@@ -61,6 +64,9 @@ export async function buildApp() {
   await app.register(ownerRoutes);
   await app.register(adminRoutes);
   await app.register(boardRoutes);
+  await app.register(seoRoutes);
+  await app.register(qrRoutes);
+  await app.register(mcpRoutes);
   await loadModules(app);
 
   // In production Fastify also serves the built React app, with server-side page metadata.
@@ -75,8 +81,8 @@ export async function buildApp() {
       const meta = await resolveMeta(req.url).catch(() => null);
       // A page with its own metadata replaces the default <title> instead of adding a second one.
       const html = meta
-        ? template.replace(/<title>.*?<\/title>/, '').replace('<!--SERVER_META-->', metaToHtml(meta))
-        : template.replace('<!--SERVER_META-->', '');
+        ? template.replace(/<title>.*?<\/title>/, '').replace('<!--SERVER_META-->', metaToHtml(meta)).replace('<!--SERVER_BODY-->', meta.bodyHtml ?? '')
+        : template.replace('<!--SERVER_META-->', '').replace('<!--SERVER_BODY-->', '');
       return reply.type('text/html').send(html);
     });
   } else {

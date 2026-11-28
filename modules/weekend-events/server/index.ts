@@ -9,6 +9,7 @@ import {
   getDb,
   readFeed,
   registerMeta,
+  registerSitemap,
   registerQueueType,
   requireSignedIn,
   reviewQueue,
@@ -263,6 +264,11 @@ const plugin: FastifyPluginAsync = async (app) => {
       payload: { kind: 'event', details: `${input.title}, ${input.date} ${input.startTime}, ${input.locationText}. ${input.description}`, event, status: 'pending' },
     });
     return { ok: true };
+  });
+
+  registerSitemap(async () => {
+    const rows = await db.select({ id: weEvents.id }).from(weEvents).where(eq(weEvents.status, 'approved'));
+    return rows.map((r) => `/events/${r.id}`);
   });
 
   // Link previews and structured data (schema.org Event) for each event page.

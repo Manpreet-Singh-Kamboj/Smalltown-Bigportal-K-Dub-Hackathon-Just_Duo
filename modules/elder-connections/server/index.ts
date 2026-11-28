@@ -9,7 +9,7 @@ import {
   managerRole,
   MIN_GROUP_SIZE,
   registerFeedSource,
-  registerMeta,
+  registerMeta, registerSitemap,
   registerQueueType,
   requireSignedIn,
   reviewQueue,
@@ -308,6 +308,11 @@ const plugin: FastifyPluginAsync = async (app) => {
       incoming, // the person asking is never named
       sent: sent.map((s) => ({ status: s.status, to: publicOffer(sentOffers.find((o) => o.id === s.offerId)?.data as OfferRecord)?.name ?? 'someone' })),
     };
+  });
+
+  registerSitemap(async () => {
+    const rows = await db.select({ id: ecExperiences.id }).from(ecExperiences).where(and(eq(ecExperiences.status, 'approved'), isNull(ecExperiences.deletedAt)));
+    return rows.map((r) => `/community-connections/experiences/${r.id}`);
   });
 
   // ---- link previews for sharing an experience
