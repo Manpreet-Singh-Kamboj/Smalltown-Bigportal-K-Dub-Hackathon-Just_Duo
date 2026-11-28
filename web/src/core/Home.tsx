@@ -1,7 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { api, Slot } from '@web-platform';
-import { HeroArt } from './HeroArt';
 import { BusinessCard, prettyDate, prettyPlace } from './components';
 import type { BusinessSummary } from './types';
 
@@ -16,6 +15,23 @@ interface TownInfo {
 interface Photo { id: string; file: string; alt: string; caption: string; artist: string; license: string; license_url: string | null; source: { url: string } }
 interface Notice { id: string; kind: string; issued: string; text: string; street?: string | null }
 interface Story { id: string; headline: string; summary: string; url: string; outlet: string; published: string; section: string }
+
+function HeroPrints({ photos }: { photos: Photo[] }) {
+  const by = Object.fromEntries(photos.map((p) => [p.id, p]));
+  const slots: [string, string][] = [['downtown', 'print-a'], ['bridge', 'print-b'], ['river', 'print-c']];
+  if (!photos.length) return <div />;
+  return (
+    <div className="prints">
+      {slots.filter(([id]) => by[id]).map(([id, cls]) => (
+        <figure key={id} className={`print ${cls}`}>
+          <img src={`/${by[id].file}`} alt={by[id].alt} />
+          <figcaption>Stand-in photo: {by[id].artist.split(' from ')[0]}, {by[id].license}</figcaption>
+        </figure>
+      ))}
+      <p className="print-note muted"><a href="#photos-h">Photo credits</a></p>
+    </div>
+  );
+}
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
@@ -44,8 +60,8 @@ export function Home() {
   return (
     <>
       <section className="hero">
-        <HeroArt />
         <div className="hero-inner">
+          <div>
           <p className="hero-kicker">{town ? `${town.name}, ${town.province}` : 'Fergie, Ontario'}</p>
           <h1>{town?.nickname ?? 'The Stone Town on the Bannock'}</h1>
           <p className="hero-sub">Your town's own front door: find what's open, see what's on, and talk to your neighbours.</p>
@@ -60,6 +76,8 @@ export function Home() {
             {town && <li><strong>{town.population.toLocaleString('en-CA')}</strong> neighbours</li>}
             {town && <li>Since <strong>{town.founded}</strong></li>}
           </ul>
+          </div>
+          <HeroPrints photos={data?.photos ?? []} />
         </div>
       </section>
 
