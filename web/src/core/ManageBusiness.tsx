@@ -139,7 +139,7 @@ export function ManageBusiness({ business: b, as, takedownRequested, onChanged }
 /** Take the page off the site, or give it up. Each one asks first. */
 function PageSettings({ business: b, as, requested, onChanged }: { business: BusinessDetail; as: 'owner' | 'admin' | null; requested: boolean; onChanged: () => void }) {
   const navigate = useNavigate();
-  const [ask, setAsk] = useState<'' | 'takedown' | 'unclaim'>('');
+  const [ask, setAsk] = useState<'' | 'takedown' | 'putback' | 'unclaim'>('');
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -163,10 +163,20 @@ function PageSettings({ business: b, as, requested, onChanged }: { business: Bus
       <h3 id="settings-h">Page settings</h3>
 
       {b.taken_down ? (
-        <p>
-          This page is hidden from the public site. Only people who run it can see it.{' '}
-          <button type="button" disabled={busy} onClick={() => void send('takedown', { takenDown: false }, onChanged)}>Put the page back on the site</button>
-        </p>
+        ask === 'putback' ? (
+          <div className="help-box" role="alertdialog" aria-labelledby="putback-q">
+            <p id="putback-q">Put <strong>{b.name}</strong> back on the site? It will show again in the directory, search and the home page, and the public can open it right away.</p>
+            <div className="row">
+              <button type="button" disabled={busy} onClick={() => void send('takedown', { takenDown: false }, onChanged)}>Yes, put it back</button>
+              <button type="button" className="ghost" onClick={() => setAsk('')}>Cancel</button>
+            </div>
+          </div>
+        ) : (
+          <p>
+            This page is hidden from the public site. Only people who run it can see it.{' '}
+            <button type="button" onClick={() => setAsk('putback')}>Put the page back on the site</button>
+          </p>
+        )
       ) : as === 'admin' ? null : requested ? (
         <p><strong>You asked to take this page down.</strong> It stays public until an admin approves it.</p>
       ) : ask === 'takedown' ? (
