@@ -52,7 +52,7 @@ function Card({ e, compact }: { e: Ev; compact?: boolean }) {
         {fmt(e.startsAt, { month: 'short' })}
       </div>
       <div>
-        <Title>{e.link ? <a href={e.link}>{e.title}</a> : <Link to={hrefFor(e)}>{e.title}</Link>}</Title>
+        <Title><Link to={hrefFor(e)}>{e.title}</Link></Title>
         <p className="wk-meta">{dayLabel(e.startsAt)}, {timeLabel(e.startsAt)} · {e.where}</p>
         <Badges e={e} />
       </div>
@@ -199,8 +199,8 @@ function EventPage() {
       {e.eventStatus === 'cancelled' ? <p role="alert"><strong>This event was cancelled.</strong></p> : null}
       <dl>
         <dt>When</dt><dd>{dayLabel(e.startsAt)}, {timeLabel(e.startsAt)}{e.endsAt ? ` to ${timeLabel(e.endsAt)}` : ''}{e.recurrenceText ? ` (${e.recurrenceText})` : ''}</dd>
-        <dt>Where</dt><dd>{e.venueBusinessId ? <Link to={`/businesses/${e.venueBusinessId}`}>{e.where}</Link> : e.where}{e.locationNote && e.locationNote !== e.where ? `, ${e.locationNote}` : ''}</dd>
-        {e.organizer ? <><dt>Hosted by</dt><dd>{e.organizerBusinessId ? <Link to={`/businesses/${e.organizerBusinessId}`}>{e.organizer}</Link> : e.organizer}</dd></> : null}
+        <dt>Where</dt><dd>{e.venueBusinessId ? <Link to={`/business/${e.venueBusinessId}`}>{e.where}</Link> : e.where}{e.locationNote && e.locationNote !== e.where ? `, ${e.locationNote}` : ''}</dd>
+        {e.organizer ? <><dt>Hosted by</dt><dd>{e.organizerBusinessId ? <Link to={`/business/${e.organizerBusinessId}`}>{e.organizer}</Link> : e.organizer}</dd></> : null}
         {e.performers.length ? <><dt>With</dt><dd>{e.performers.join(', ')}</dd></> : null}
         {e.ageRange ? <><dt>Ages</dt><dd>{e.ageRange}</dd></> : null}
         <dt>Cost</dt><dd>{e.free ? 'Free' : e.tickets.length ? e.tickets.map((t) => `${t.name}: $${t.price}`).join(', ') : 'See organizer'}</dd>

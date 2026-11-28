@@ -6,5 +6,6 @@ export default defineConfig({
   dialect: 'postgresql',
   schema: './schema.ts',
   out: './migrations',
+  tablesFilter: ['ec_*'],
   dbCredentials: { url: process.env.DATABASE_URL ?? '' },
 });
