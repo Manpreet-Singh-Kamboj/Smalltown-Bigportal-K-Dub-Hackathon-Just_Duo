@@ -255,7 +255,7 @@ export function Home() {
           <section aria-labelledby="year-h">
             <h2 id="year-h">Fergie's year</h2>
             <Rail label="Fergie's year, month by month" className="timeline">
-              {[...town.annual_events].sort((a, b) => a.month - b.month).map((e) => (
+              {[...town.annual_events].sort((a, b) => b.month - a.month).map((e) => (
                 <li key={e.name} className={e.month === thisMonth ? 'now' : ''}>
                   <span className="month">{MONTHS[e.month - 1]}</span>
                   <span className="dot" aria-hidden="true" />
