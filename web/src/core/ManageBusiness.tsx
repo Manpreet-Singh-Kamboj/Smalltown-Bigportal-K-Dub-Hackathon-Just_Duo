@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
-import { api, apiUpload, ApiError } from '@web-platform';
+import { api, apiUpload, ApiError, Slot } from '@web-platform';
 import { LogoPlate } from './components';
 import type { BusinessDetail } from './types';
 
@@ -55,6 +55,8 @@ export function ManageBusiness({ business: b, as, onChanged }: { business: Busin
       ) : (
         <p>You can see this because you are the verified owner. Changes show on the page straight away and are saved in its history.</p>
       )}
+
+      <Slot name="business-manage-top" businessId={b.id} />
 
       <EditDetails business={b} as={as} onChanged={onChanged} />
 

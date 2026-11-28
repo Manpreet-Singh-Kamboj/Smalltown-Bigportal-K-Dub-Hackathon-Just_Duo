@@ -1,0 +1,15 @@
+.ow-card { background: var(--tint); border: 2px solid var(--ink); border-radius: 12px; padding: 1rem 1.2rem; margin: 1rem 0; box-shadow: var(--press-sm); }
+.ow-card h2, .ow-card h3 { margin-top: 0; border: 0; padding: 0; }
+.ow-done { color: var(--primary); font-family: var(--sign); font-size: 1.2rem; }
+.ow-actions { display: flex; flex-wrap: wrap; gap: .8rem; margin: 1rem 0; }
+.ow-big { font-size: 1.25rem; min-height: 56px; padding: .7rem 1.6rem; }
+.ow-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: .8rem; list-style: none; padding: 0; margin: 1rem 0; }
+.ow-stats li { background: var(--paper); border: 2px solid var(--ink); border-radius: 10px; padding: .7rem .9rem; }
+.ow-stats b { display: block; font-family: var(--sign); font-size: 1.8rem; line-height: 1.1; }
+.ow-bars { list-style: none; padding: 0; margin: .5rem 0 1rem; display: grid; gap: .4rem; }
+.ow-bars li { display: grid; grid-template-columns: 8rem 1fr 3.5rem; align-items: center; gap: .6rem; }
+.ow-bar { background: var(--paper); border: 1px solid var(--ink); border-radius: 6px; height: 1rem; overflow: hidden; }
+.ow-bar span { display: block; height: 100%; background: var(--river); }
+.ow-deals { list-style: none; padding: 0; display: grid; gap: .6rem; }
+.ow-deals li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .6rem; background: var(--paper); border: 1px solid var(--line); border-radius: 10px; padding: .6rem .9rem; }
+.ow-badge { display: inline-block; background: #dcebdd; border: 1px solid var(--primary); color: var(--primary); border-radius: 6px; padding: .2rem .7rem; font-family: var(--mono); font-size: .9rem; }
