@@ -158,6 +158,13 @@ I want to delete any module at any time, and build one on its own and join it la
 - Owners can upload images for their business page. Validate the file type and size on the server and send uploads through the review queue unless the uploader is a verified owner of that business. The page should let them arrange the photos in a drag-and-drop grid whose layout they can customise.
 - The seed's three demo users are `u_demo_admin`, `u_demo_resident` and `u_demo_owner`. The login page needs a one-click button for each. The demo owner is the verified owner of Bannock Bakehouse.
 
+### Design
+
+- Before designing or restyling any page, read `.agents/skills/frontend-design/SKILL.md` and follow it. Write the short design plan it asks for (palette, type, layout) first, and show it to me before building a new look.
+- Fergie should feel like a real small town, not a SaaS template. Take its identity from the seed data: the stone downtown, the Bannock River, the Scottish roots, the farmers' market, the summer theatre.
+- Where the skill and our needs conflict, our needs win: large readable text (our base is 18px), strong contrast, 44px minimum touch targets, visible keyboard focus, and a layout that works on a phone. Many of our users are older.
+- Business and experience pages need real-looking visuals without photos. Use the placeholder rules in the Data section, and never an AI-generated image.
+
 ### How to work with me
 
 - Check the work against `REQUIREMENTS.md` and `PRINCIPLES.md` as you go.
