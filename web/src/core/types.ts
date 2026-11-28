@@ -27,6 +27,7 @@ export interface GalleryImage {
 export type Hours = Record<string, [string, string][]>;
 
 export interface BusinessDetail {
+  taken_down?: boolean;
   id: string;
   name: string;
   category: string;

@@ -42,7 +42,7 @@ export function BusinessPage() {
   const { id } = useParams();
   const [data, setData] = useState<{ business: BusinessDetail; now: OpenStatus; people: { name: string; role: string }[] } | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [mine, setMine] = useState<{ canEdit: boolean; as: 'owner' | 'admin' | null; myClaim: 'pending' | null }>({ canEdit: false, as: null, myClaim: null });
+  const [mine, setMine] = useState<{ canEdit: boolean; as: 'owner' | 'admin' | null; myClaim: 'pending' | 'rejected' | null; takedownRequested?: boolean }>({ canEdit: false, as: null, myClaim: null });
   const canEdit = mine.canEdit;
   const loadMine = () =>
     api<typeof mine>(`/api/businesses/${id}/mine`).then(setMine).catch(() => setMine({ canEdit: false, as: null, myClaim: null }));
@@ -97,6 +97,7 @@ export function BusinessPage() {
   return (
     <main className="business-page">
       <p><Link to="/">Back to all places</Link></p>
+      {b.taken_down && <p role="status" className="help-box"><strong>This page is hidden from the public site.</strong> Only people who run it can see it. You can put it back from "Page settings" below.</p>}
 
       <header className="shopfront" style={categoryLook(b.category)}>
         <LogoPlate name={b.name} logo={b.logo?.url} size="lg" />
@@ -144,7 +145,7 @@ export function BusinessPage() {
         </section>
       )}
 
-      {canEdit && <ManageBusiness business={b} as={mine.as} onChanged={() => void reload()} />}
+      {canEdit && <ManageBusiness business={b} as={mine.as} takedownRequested={!!mine.takedownRequested} onChanged={() => { void reload(); void loadMine(); }} />}
 
       {liveDeals.length > 0 && (
         <section aria-labelledby="deals-heading">

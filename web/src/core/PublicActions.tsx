@@ -4,7 +4,7 @@ import { api, apiUpload, ApiError, useSession } from '@web-platform';
 import type { BusinessDetail } from './types';
 
 /** What a signed-in resident can do on a page they don't run: claim it, suggest a change, offer a photo. */
-export function PublicActions({ business: b, myClaim, onChanged }: { business: BusinessDetail; myClaim: 'pending' | null; onChanged: () => void }) {
+export function PublicActions({ business: b, myClaim, onChanged }: { business: BusinessDetail; myClaim: 'pending' | 'rejected' | null; onChanged: () => void }) {
   const { user } = useSession();
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
@@ -35,8 +35,10 @@ export function PublicActions({ business: b, myClaim, onChanged }: { business: B
   function claim(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const form = e.currentTarget;
-    const details = String(new FormData(form).get('details') ?? '');
-    void send(`/api/businesses/${b.id}/claim`, { details }, 'Thank you. An admin will check your claim. The page will say "pending" until then.', () => form.reset());
+    const f = new FormData(form);
+    const details = String(f.get('details') ?? '');
+    const registrationId = String(f.get('registrationId') ?? '');
+    void send(`/api/businesses/${b.id}/claim`, { details, registrationId }, 'Thank you. An admin will check your claim. The page will say "pending" until then.', () => form.reset());
   }
 
   function suggest(e: FormEvent<HTMLFormElement>) {
@@ -60,13 +62,20 @@ export function PublicActions({ business: b, myClaim, onChanged }: { business: B
       <h2 id="help-h">Is this your business, or is something wrong?</h2>
 
       {b.claimStatus !== 'verified' && (
-        myClaim ? (
-          <p><strong>Your claim is waiting for an admin to check it.</strong></p>
+        myClaim === 'pending' ? (
+          <p><strong>Your claim is waiting for an admin to check it.</strong> <Link to="/my-business">See my claims</Link></p>
+        ) : myClaim === 'rejected' ? (
+          <p>Your claim for this page was not approved. <Link to="/my-business">See my claims</Link></p>
         ) : (
           <details>
             <summary>Claim this business</summary>
             <form onSubmit={claim} className="stack">
               <p>Owners can edit their own page and it goes live right away. An admin checks every claim first.</p>
+              <label>
+                Business registration ID
+                <input name="registrationId" required inputMode="text" autoComplete="off" pattern="[A-Za-z0-9]{4}-[A-Za-z0-9]{4}-[A-Za-z0-9]{4}" maxLength={14} placeholder="0000-0000-0000" aria-describedby="reg-help" />
+              </label>
+              <p id="reg-help" className="muted">The number on your town business registration. Only an admin sees it, and it is never shown on the page. For this demo, use 0000-0000-0000.</p>
               <label>
                 How can we check it is you?
                 <textarea name="details" required minLength={3} maxLength={500} rows={3} placeholder="For example: I own it. Call the number on this page." />

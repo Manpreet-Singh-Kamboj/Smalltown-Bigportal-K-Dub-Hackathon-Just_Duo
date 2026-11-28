@@ -18,6 +18,7 @@ interface QueueItem {
   decidedAt: string | null;
   decisionNote: string | null;
   details: string | null;
+  registrationId: string | null;
   postId: string | null;
   snapshot: string | null;
   reasons: Record<string, number> | null;
@@ -79,25 +80,100 @@ export function Admin() {
   );
 }
 
+/** A short title for a queue row. */
+function titleOf(i: QueueItem) {
+  if (i.entityType === 'business' && i.entityName) return i.entityName;
+  if (i.type === 'board_post' && i.details) return i.details.split(':')[0];
+  if (i.type === 'reported_reply') return 'A reported reply';
+  return i.details?.slice(0, 60) || `${i.entityType} ${i.entityId}`;
+}
+
+/** Everything an admin needs to decide one item. */
+function Detail({ i, note, setNote, busy, decide }: { i: QueueItem; note: string; setNote: (v: string) => void; busy: boolean; decide: (d: 'approve' | 'reject') => void }) {
+  return (
+    <article className="card rq-detail" aria-labelledby="rq-title">
+      <p className="muted"><strong>{i.label}</strong> from {i.submittedBy}, {prettyDateTime(i.submittedAt)}</p>
+      <h3 id="rq-title">
+        {i.entityType === 'business' && i.entityName ? <Link to={`/business/${i.entityId}`}>{i.entityName}</Link> : i.postId ? <Link to={`/board/${i.postId}`}>{i.type === 'board_post' ? 'Read the whole post' : 'See the thread'}</Link> : titleOf(i)}
+      </h3>
+      {i.type === 'claim' && <p className="rq-reg"><strong>Business registration ID:</strong> {i.registrationId ?? 'not given'}<br /><span className="muted">Check it against the town's business register before approving.</span></p>}
+      {i.details && <p>&ldquo;{i.details}&rdquo;</p>}
+      {i.snapshot && <p>Reported text: &ldquo;{i.snapshot}&rdquo;</p>}
+      {i.reasons && <p className="muted">Reasons: {Object.entries(i.reasons).map(([k, n]) => `${k.replace(/_/g, ' ')} (${n})`).join(', ')}</p>}
+      {i.image && <img className="queue-image" src={i.image.url} alt="The image that was offered" />}
+      {i.changes && (
+        <table className="data">
+          <thead><tr><th scope="col">What</th><th scope="col">Now</th><th scope="col">Proposed</th></tr></thead>
+          <tbody>
+            {i.changes.map((c) => (
+              <tr key={c.field}><th scope="row">{c.field}</th><td>{show(c.current)}</td><td>{show(c.proposed)}</td></tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+      {i.status === 'pending' ? (
+        i.canDecide ? (
+          <div className="rq-decide">
+            <label>
+              Note (optional)
+              <input type="text" maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} />
+            </label>
+            <div className="row">
+              <button type="button" disabled={busy} onClick={() => decide('approve')}>Approve</button>
+              <button type="button" className="ghost" disabled={busy} onClick={() => decide('reject')}>Reject</button>
+            </div>
+          </div>
+        ) : (
+          <p className="muted">This kind of item will be decidable once its part of the site is switched on.</p>
+        )
+      ) : (
+        <p className="muted">
+          {i.status === 'approved' ? 'Approved' : 'Rejected'}
+          {i.decidedBy ? ` by ${i.decidedBy}` : ''}
+          {i.decidedAt ? `, ${prettyDateTime(i.decidedAt)}` : ''}
+          {i.decisionNote ? `: ${i.decisionNote}` : ''}
+        </p>
+      )}
+    </article>
+  );
+}
+
+/** A list on the left, the chosen item on the right. Deciding moves on to the next one. */
 function Queue() {
   const [status, setStatus] = useState<'pending' | 'decided'>('pending');
   const [items, setItems] = useState<QueueItem[] | null>(null);
+  const [type, setType] = useState('');
+  const [search, setSearch] = useState('');
+  const [openId, setOpenId] = useState<string | null>(null);
   const [notes, setNotes] = useState<Record<string, string>>({});
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(() => {
-    setItems(null);
     api<{ items: QueueItem[] }>(`/api/admin/queue?status=${status}`).then((d) => setItems([...d.items].sort((a, b) => Number(b.canDecide) - Number(a.canDecide))));
   }, [status]);
-  useEffect(load, [load]);
+  useEffect(() => {
+    setItems(null);
+    setType('');
+    setOpenId(null);
+    load();
+  }, [load]);
 
-  async function decide(id: string, decision: 'approve' | 'reject') {
+  const kinds = new Map<string, { label: string; n: number }>();
+  for (const i of items ?? []) kinds.set(i.type, { label: i.label, n: (kinds.get(i.type)?.n ?? 0) + 1 });
+  const term = search.trim().toLowerCase();
+  const shown = (items ?? []).filter((i) => (!type || i.type === type) && (!term || `${titleOf(i)} ${i.submittedBy} ${i.details ?? ''}`.toLowerCase().includes(term)));
+  const current = shown.find((i) => i.id === openId) ?? shown[0] ?? null;
+
+  async function decide(i: QueueItem, decision: 'approve' | 'reject') {
     setBusy(true);
     setMessage('');
+    const at = shown.findIndex((x) => x.id === i.id);
+    const next = shown[at + 1] ?? shown[at - 1] ?? null;
     try {
-      await api(`/api/admin/queue/${id}/decide`, { method: 'POST', body: { decision, note: notes[id] || undefined } });
-      setMessage(decision === 'approve' ? 'Approved.' : 'Rejected.');
+      await api(`/api/admin/queue/${i.id}/decide`, { method: 'POST', body: { decision, note: notes[i.id] || undefined } });
+      setMessage(`${decision === 'approve' ? 'Approved' : 'Rejected'}: ${titleOf(i)}.`);
+      setOpenId(next?.id ?? null);
       load();
     } catch (e) {
       setMessage(e instanceof ApiError ? e.message : 'That did not work.');
@@ -108,67 +184,49 @@ function Queue() {
 
   return (
     <section aria-labelledby="queue-h">
-      <h2 id="queue-h">Waiting for review</h2>
-      <p>Claims, suggested changes, reports and photos from people who are not a page's verified owner wait here until an admin decides.</p>
+      <h2 id="queue-h">{status === 'pending' ? `Waiting for review${items ? ` (${items.length})` : ''}` : 'Decided'}</h2>
       <div className="row">
-        <button type="button" className={status === 'pending' ? 'small' : 'small ghost'} onClick={() => setStatus('pending')}>Waiting</button>
-        <button type="button" className={status === 'decided' ? 'small' : 'small ghost'} onClick={() => setStatus('decided')}>Decided</button>
+        <button type="button" className={status === 'pending' ? 'small' : 'small ghost'} aria-pressed={status === 'pending'} onClick={() => setStatus('pending')}>Waiting</button>
+        <button type="button" className={status === 'decided' ? 'small' : 'small ghost'} aria-pressed={status === 'decided'} onClick={() => setStatus('decided')}>Decided</button>
       </div>
       <p role="status" aria-live="polite">{message}</p>
 
       {!items ? (
         <p aria-busy="true">Loading...</p>
       ) : items.length === 0 ? (
-        <p>Nothing here.</p>
+        <p>{status === 'pending' ? 'All caught up. Nothing is waiting.' : 'Nothing decided yet.'}</p>
       ) : (
-        <ul className="queue">
-          {items.map((i) => (
-            <li key={i.id} className="card queue-item">
-              <p className="muted">
-                <strong>{i.label}</strong> from {i.submittedBy}, {prettyDateTime(i.submittedAt)}
-              </p>
-              <h3>
-                {i.entityType === 'business' && i.entityName ? <Link to={`/business/${i.entityId}`}>{i.entityName}</Link> : i.postId ? <Link to={`/board/${i.postId}`}>{i.type === 'board_post' ? 'Read the post' : 'See the thread'}</Link> : `${i.entityType} ${i.entityId}`}
-              </h3>
-              {i.details && <p>&ldquo;{i.details}&rdquo;</p>}
-              {i.snapshot && <p>Reported text: &ldquo;{i.snapshot}&rdquo;</p>}
-              {i.reasons && <p className="muted">Reasons: {Object.entries(i.reasons).map(([k, n]) => `${k.replace(/_/g, ' ')} (${n})`).join(', ')}</p>}
-              {i.image && <img className="queue-image" src={i.image.url} alt="The image that was offered" />}
-              {i.changes && (
-                <table className="data">
-                  <thead><tr><th scope="col">What</th><th scope="col">Now</th><th scope="col">Proposed</th></tr></thead>
-                  <tbody>
-                    {i.changes.map((c) => (
-                      <tr key={c.field}><th scope="row">{c.field}</th><td>{show(c.current)}</td><td>{show(c.proposed)}</td></tr>
-                    ))}
-                  </tbody>
-                </table>
-              )}
+        <>
+          <ul className="chips" aria-label="Kind of item">
+            <li><button type="button" className="chip" aria-pressed={!type} onClick={() => setType('')}>All <span className="chip-count">{items.length}</span></button></li>
+            {[...kinds.entries()].map(([k, v]) => (
+              <li key={k}><button type="button" className="chip" aria-pressed={type === k} onClick={() => setType(k)}>{v.label} <span className="chip-count">{v.n}</span></button></li>
+            ))}
+          </ul>
+          <label className="rq-search">
+            Search
+            <input type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Name, person or words" />
+          </label>
 
-              {i.status === 'pending' ? (
-                i.canDecide ? (
-                  <div className="row">
-                    <label>
-                      <span className="sr-only">Note for this decision</span>
-                      <input type="text" placeholder="Note (optional)" maxLength={500} value={notes[i.id] ?? ''} onChange={(e) => setNotes({ ...notes, [i.id]: e.target.value })} />
-                    </label>
-                    <button type="button" disabled={busy} onClick={() => void decide(i.id, 'approve')}>Approve</button>
-                    <button type="button" className="ghost" disabled={busy} onClick={() => void decide(i.id, 'reject')}>Reject</button>
-                  </div>
-                ) : (
-                  <p className="muted">This kind of item will be decidable once its part of the site is switched on.</p>
-                )
-              ) : (
-                <p className="muted">
-                  {i.status === 'approved' ? 'Approved' : 'Rejected'}
-                  {i.decidedBy ? ` by ${i.decidedBy}` : ''}
-                  {i.decidedAt ? `, ${prettyDateTime(i.decidedAt)}` : ''}
-                  {i.decisionNote ? `: ${i.decisionNote}` : ''}
-                </p>
-              )}
-            </li>
-          ))}
-        </ul>
+          {shown.length === 0 ? (
+            <p>Nothing matches. Clear the filter or search.</p>
+          ) : (
+            <div className="rq">
+              <ul className="rq-list" aria-label="Items">
+                {shown.map((i) => (
+                  <li key={i.id}>
+                    <button type="button" className="rq-row" aria-current={current?.id === i.id ? 'true' : undefined} onClick={() => setOpenId(i.id)}>
+                      <span className="rq-kind">{i.label}</span>
+                      <strong>{titleOf(i)}</strong>
+                      <small>{i.submittedBy}, {prettyDateTime(i.submittedAt)}</small>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+              {current && <Detail key={current.id} i={current} note={notes[current.id] ?? ''} setNote={(v) => setNotes({ ...notes, [current.id]: v })} busy={busy} decide={(d) => void decide(current, d)} />}
+            </div>
+          )}
+        </>
       )}
     </section>
   );

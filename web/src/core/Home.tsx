@@ -51,8 +51,9 @@ const initials = (name: string) => name.split(/\s+/).map((w) => w[0]).filter(Boo
 /** Local news as a row of tilted cards: the one in the middle is sharp, its neighbours are soft. */
 function NewsStage({ stories }: { stories: Story[] }) {
   const [at, setAt] = useState(0);
-  const last = stories.length - 1;
-  const go = (n: number) => setAt(Math.max(0, Math.min(last, n)));
+  const n = stories.length;
+  const go = (to: number) => setAt(((to % n) + n) % n); // wraps round, so it never ends
+  const half = Math.floor(n / 2);
   return (
     <div
       className="stage"
@@ -67,7 +68,7 @@ function NewsStage({ stories }: { stories: Story[] }) {
     >
       <div className="stage-track">
         {stories.map((s, i) => {
-          const off = i - at;
+          const off = ((i - at + n + half) % n) - half; // shortest way round the circle
           if (Math.abs(off) > 2) return null;
           const active = off === 0;
           return (
@@ -91,9 +92,9 @@ function NewsStage({ stories }: { stories: Story[] }) {
         })}
       </div>
       <div className="stage-controls">
-        <button type="button" className="ghost" onClick={() => go(at - 1)} disabled={at === 0} aria-label="Previous story">&larr;</button>
-        <span aria-live="polite">{at + 1} of {stories.length}</span>
-        <button type="button" className="ghost" onClick={() => go(at + 1)} disabled={at === last} aria-label="Next story">&rarr;</button>
+        <button type="button" className="ghost" onClick={() => go(at - 1)} aria-label="Previous story">&larr;</button>
+        <span aria-live="polite">{at + 1} of {n}</span>
+        <button type="button" className="ghost" onClick={() => go(at + 1)} aria-label="Next story">&rarr;</button>
       </div>
     </div>
   );

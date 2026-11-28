@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { applyChange, type Json } from '../../platform/changelog';
 import { requireSignedIn } from '../../platform/http';
 import { saveImage, StorageError } from '../../platform/storage/storage';
-import { and, eq, count, inArray } from 'drizzle-orm';
+import { and, desc, eq, count, inArray } from 'drizzle-orm';
 import { getDb } from '../../platform/database';
 import { managerRole } from '../businesses/access';
 import { applyFields, editSchema, flatten, SOURCE_LABELS } from '../businesses/edit';
@@ -55,22 +55,41 @@ export async function ownerRoutes(app: FastifyInstance) {
       .from(reviewQueue)
       .innerJoin(businesses, eq(businesses.id, reviewQueue.entityId))
       .where(and(eq(reviewQueue.itemType, 'claim'), eq(reviewQueue.submittedBy, req.user!.id), eq(reviewQueue.status, 'pending')));
-    return { businesses: mine, pendingClaims: waiting };
+    // Every claim this person has made, with where it stands.
+    const claims = await db
+      .select({ id: reviewQueue.id, businessId: businesses.id, name: businesses.name, status: reviewQueue.status, submittedAt: reviewQueue.createdAt, decidedAt: reviewQueue.decidedAt, note: reviewQueue.decisionNote })
+      .from(reviewQueue)
+      .innerJoin(businesses, eq(businesses.id, reviewQueue.entityId))
+      .where(and(eq(reviewQueue.itemType, 'claim'), eq(reviewQueue.submittedBy, req.user!.id)))
+      .orderBy(desc(reviewQueue.createdAt));
+    // An approved claim for a page this person no longer runs was given up.
+    const runs = new Set(mine.map((m) => m.id));
+    const claimsOut = claims.map((c) => ({ ...c, status: c.status === 'approved' && !runs.has(c.businessId) ? 'released' : c.status }));
+    return { businesses: mine, pendingClaims: waiting, claims: claimsOut };
   });
 
   // Does the signed-in person manage this business? The page uses it to show the manage tools.
   app.get('/api/businesses/:id/mine', async (req) => {
     const { id } = idParam.parse(req.params);
     const as = await managerRole(req.user, id);
-    let myClaim: 'pending' | null = null;
+    let myClaim: 'pending' | 'rejected' | null = null;
     if (req.user) {
-      const [row] = await getDb()
+      const rows = await getDb()
+        .select({ status: reviewQueue.status })
+        .from(reviewQueue)
+        .where(and(eq(reviewQueue.itemType, 'claim'), eq(reviewQueue.entityId, id), eq(reviewQueue.submittedBy, req.user.id)));
+      if (rows.some((r) => r.status === 'pending')) myClaim = 'pending';
+      else if (rows.some((r) => r.status === 'rejected')) myClaim = 'rejected';
+    }
+    let takedownRequested = false;
+    if (as) {
+      const [w] = await getDb()
         .select({ id: reviewQueue.id })
         .from(reviewQueue)
-        .where(and(eq(reviewQueue.itemType, 'claim'), eq(reviewQueue.entityId, id), eq(reviewQueue.submittedBy, req.user.id), eq(reviewQueue.status, 'pending')));
-      if (row) myClaim = 'pending';
+        .where(and(eq(reviewQueue.itemType, 'takedown_request'), eq(reviewQueue.entityId, id), eq(reviewQueue.status, 'pending')));
+      takedownRequested = !!w;
     }
-    return { canEdit: as !== null, as, myClaim };
+    return { canEdit: as !== null, as, myClaim, takedownRequested };
   });
 
   /** Puts something in front of an admin. People can have at most 3 waiting items per business. */
@@ -99,10 +118,20 @@ export async function ownerRoutes(app: FastifyInstance) {
 
   const details = z.object({ details: z.string().trim().min(3, 'Tell us a little more').max(500) });
 
+  // A claim must carry the business registration ID. An admin checks it against the town's records.
+  // The ID is kept only in the review item (never on the public page or in the changelog).
+  const claimBody = details.extend({
+    registrationId: z
+      .string()
+      .trim()
+      .toUpperCase()
+      .regex(/^[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$/, 'Enter your business registration ID like 0000-0000-0000'),
+  });
+
   // A resident asks to become the owner. The page says "pending" until an admin decides.
   app.post('/api/businesses/:id/claim', { preHandler: requireSignedIn }, async (req) => {
     const { id } = idParam.parse(req.params);
-    const { details: why } = details.parse(req.body);
+    const { details: why, registrationId } = claimBody.parse(req.body);
     if (await managerRole(req.user, id)) throw Object.assign(new Error('You already manage this page'), { statusCode: 409 });
     const [b] = await getDb().select({ status: businesses.claimStatus }).from(businesses).where(eq(businesses.id, id));
     if (!b) throw Object.assign(new Error('Business not found'), { statusCode: 404 });
@@ -112,8 +141,13 @@ export async function ownerRoutes(app: FastifyInstance) {
       .from(reviewQueue)
       .where(and(eq(reviewQueue.itemType, 'claim'), eq(reviewQueue.entityId, id), eq(reviewQueue.submittedBy, req.user!.id), eq(reviewQueue.status, 'pending')));
     if (mine) throw Object.assign(new Error('You already asked to claim this page'), { statusCode: 409 });
+    const [turnedDown] = await getDb()
+      .select({ id: reviewQueue.id })
+      .from(reviewQueue)
+      .where(and(eq(reviewQueue.itemType, 'claim'), eq(reviewQueue.entityId, id), eq(reviewQueue.submittedBy, req.user!.id), eq(reviewQueue.status, 'rejected')));
+    if (turnedDown) throw Object.assign(new Error('Your earlier claim for this page was not approved. Please contact the town office.'), { statusCode: 403 });
 
-    const item = await submit(req, 'claim', { details: why });
+    const item = await submit(req, 'claim', { details: why, registration_id: registrationId });
     await applyChange({
       entityType: 'business',
       entityId: id,
@@ -126,6 +160,73 @@ export async function ownerRoutes(app: FastifyInstance) {
         if (!before || claim.status === 'pending') return before;
         return { ...before, claim: { status: 'pending', owner_user_id: null } };
       },
+    });
+    return { ok: true };
+  });
+
+  // Taking a page off the public site:
+  //  - an owner can only ASK. It stays public until an admin approves (review queue).
+  //  - nobody takes a page down straight away, admins included: they decide from the queue.
+  //  - putting it back is immediate for the owner and for admins.
+  // Nothing is ever deleted: the page keeps its data and history.
+  const takedownBody = z.object({ takenDown: z.boolean(), details: z.string().trim().max(500).optional() });
+  app.post('/api/businesses/:id/takedown', { preHandler: requireSignedIn }, async (req) => {
+    const { id } = idParam.parse(req.params);
+    const { takenDown, details: why } = takedownBody.parse(req.body);
+    const as = await managerRole(req.user, id);
+    if (!as) throw Object.assign(new Error('Only the verified owner or an admin can do this'), { statusCode: 403 });
+
+    if (takenDown && as === 'admin') throw Object.assign(new Error('Pages are taken down only when an owner asks and an admin approves it in the review queue'), { statusCode: 403 });
+    if (takenDown) {
+      const [waiting] = await getDb()
+        .select({ id: reviewQueue.id })
+        .from(reviewQueue)
+        .where(and(eq(reviewQueue.itemType, 'takedown_request'), eq(reviewQueue.entityId, id), eq(reviewQueue.status, 'pending')));
+      if (waiting) throw Object.assign(new Error('You already asked to take this page down. An admin will decide.'), { statusCode: 409 });
+      await submit(req, 'takedown_request', { details: why || 'The owner asked to take this page off the site.' });
+      return { ok: true, queued: true };
+    }
+
+    const today = new Date().toISOString().slice(0, 10);
+    await applyChange({
+      entityType: 'business',
+      entityId: id,
+      actor: { id: req.user!.id, role: req.user!.role },
+      source: as === 'admin' ? 'admin_edit' : 'owner_edit',
+      reason: takenDown ? 'Page taken off the public site' : 'Page put back on the public site',
+      change: (before) => {
+        if (!before) throw Object.assign(new Error('Business not found'), { statusCode: 404 });
+        return { ...before, taken_down: takenDown, last_updated: today };
+      },
+    });
+    return { ok: true, takenDown };
+  });
+
+  // The owner gives up the page. It goes back to "unclaimed" and anyone can claim it again.
+  app.post('/api/businesses/:id/unclaim', { preHandler: requireSignedIn }, async (req) => {
+    const { id } = idParam.parse(req.params);
+    const db = getDb();
+    const [role] = await db
+      .select({ role: businessRoles.role })
+      .from(businessRoles)
+      .where(and(eq(businessRoles.userId, req.user!.id), eq(businessRoles.businessId, id), eq(businessRoles.role, 'owner')));
+    if (!role) throw Object.assign(new Error('Only the verified owner can give up this page'), { statusCode: 403 });
+    await db.transaction(async (tx) => {
+      await applyChange(
+        {
+          entityType: 'business',
+          entityId: id,
+          actor: { id: req.user!.id, role: req.user!.role },
+          source: 'owner_edit',
+          reason: 'Owner gave up the page',
+          change: (before) => {
+            if (!before) throw Object.assign(new Error('Business not found'), { statusCode: 404 });
+            return { ...before, claim: { status: 'unclaimed', owner_user_id: null } };
+          },
+        },
+        tx,
+      );
+      await tx.delete(businessRoles).where(and(eq(businessRoles.userId, req.user!.id), eq(businessRoles.businessId, id)));
     });
     return { ok: true };
   });

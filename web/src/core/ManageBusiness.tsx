@@ -1,11 +1,11 @@
 import { useState, type FormEvent } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { api, apiUpload, ApiError, Slot } from '@web-platform';
 import { LogoPlate } from './components';
 import type { BusinessDetail } from './types';
 
 /** Logo and photo tools. Only shown to a verified owner or an admin; the server checks again. */
-export function ManageBusiness({ business: b, as, onChanged }: { business: BusinessDetail; as: 'owner' | 'admin' | null; onChanged: () => void }) {
+export function ManageBusiness({ business: b, as, takedownRequested, onChanged }: { business: BusinessDetail; as: 'owner' | 'admin' | null; takedownRequested: boolean; onChanged: () => void }) {
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
   const [alt, setAlt] = useState('');
@@ -129,6 +129,73 @@ export function ManageBusiness({ business: b, as, onChanged }: { business: Busin
         </ul>
       )}
 
+      <p role="status" aria-live="polite">{message}</p>
+
+      <PageSettings business={b} as={as} requested={takedownRequested} onChanged={onChanged} />
+    </section>
+  );
+}
+
+/** Take the page off the site, or give it up. Each one asks first. */
+function PageSettings({ business: b, as, requested, onChanged }: { business: BusinessDetail; as: 'owner' | 'admin' | null; requested: boolean; onChanged: () => void }) {
+  const navigate = useNavigate();
+  const [ask, setAsk] = useState<'' | 'takedown' | 'unclaim'>('');
+  const [message, setMessage] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  async function send(path: string, body: unknown, done: () => void) {
+    setBusy(true);
+    setMessage('');
+    try {
+      const res = await api<{ queued?: boolean }>(`/api/businesses/${b.id}/${path}`, { method: 'POST', body });
+      setAsk('');
+      if (res?.queued) setMessage('Sent to an admin. Your page stays public until they approve it.');
+      done();
+    } catch (e) {
+      setMessage(e instanceof ApiError ? e.message : 'That did not work. Try again.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section className="page-settings" aria-labelledby="settings-h">
+      <h3 id="settings-h">Page settings</h3>
+
+      {b.taken_down ? (
+        <p>
+          This page is hidden from the public site. Only people who run it can see it.{' '}
+          <button type="button" disabled={busy} onClick={() => void send('takedown', { takenDown: false }, onChanged)}>Put the page back on the site</button>
+        </p>
+      ) : as === 'admin' ? null : requested ? (
+        <p><strong>You asked to take this page down.</strong> It stays public until an admin approves it.</p>
+      ) : ask === 'takedown' ? (
+        <div className="help-box">
+          <p>
+            Ask an admin to take <strong>{b.name}</strong> off the site? Your page stays public until an admin approves.
+            {' '}Once it is down it disappears from the directory, search and the home page. Nothing is deleted, and you can put it back at any time.
+          </p>
+          <div className="row">
+            <button type="button" className="danger" disabled={busy} onClick={() => void send('takedown', { takenDown: true }, onChanged)}>Yes, send the request</button>
+            <button type="button" className="ghost" onClick={() => setAsk('')}>Cancel</button>
+          </div>
+        </div>
+      ) : (
+        <p><button type="button" className="ghost" onClick={() => setAsk('takedown')}>Ask to take this page down from the website</button></p>
+      )}
+
+      {as === 'owner' &&
+        (ask === 'unclaim' ? (
+          <div className="help-box">
+            <p>Give up <strong>{b.name}</strong>? You will lose the edit tools and anyone can claim the page again. The page itself stays on the site.</p>
+            <div className="row">
+              <button type="button" className="danger" disabled={busy} onClick={() => void send('unclaim', {}, () => { onChanged(); navigate('/my-business'); })}>Yes, give it up</button>
+              <button type="button" className="ghost" onClick={() => setAsk('')}>Cancel</button>
+            </div>
+          </div>
+        ) : (
+          <p><button type="button" className="ghost" onClick={() => setAsk('unclaim')}>Give up ownership of this page (unclaim)</button></p>
+        ))}
       <p role="status" aria-live="polite">{message}</p>
     </section>
   );

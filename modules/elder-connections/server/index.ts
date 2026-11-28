@@ -79,7 +79,7 @@ const plugin: FastifyPluginAsync = async (app) => {
               startsAt: s.starts,
               endsAt: new Date(new Date(s.starts).getTime() + e.duration_minutes * 60000).toISOString(),
               where: hostName.get(e.host_id) ?? 'Fergie',
-              url: `/elders/experiences/${e.id}`,
+              url: `/community-connections/experiences/${e.id}`,
               free: e.free,
             }))
         : [],
@@ -311,13 +311,13 @@ const plugin: FastifyPluginAsync = async (app) => {
   });
 
   // ---- link previews for sharing an experience
-  registerMeta('/elders/experiences/:id', async ({ id }) => {
+  registerMeta('/community-connections/experiences/:id', async ({ id }) => {
     const [row] = await db.select({ data: ecExperiences.data }).from(ecExperiences).where(and(eq(ecExperiences.id, id), eq(ecExperiences.status, 'approved'), isNull(ecExperiences.deletedAt)));
     const e = row?.data as ExperienceRecord | undefined;
     if (!e) return null;
     const host = (await approvedHosts()).find((h) => h.id === e.host_id);
     const next = upcoming(e)[0];
-    const url = `${publicBase()}/elders/experiences/${e.id}`;
+    const url = `${publicBase()}/community-connections/experiences/${e.id}`;
     return {
       title: `${e.title} | Community Connections, Fergie`,
       description: `${e.summary} Hosted by ${host?.name ?? 'a Fergie neighbour'}. Free.`.slice(0, 220),

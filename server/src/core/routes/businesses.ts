@@ -6,9 +6,12 @@ import { registerMeta } from '../../platform/meta';
 import { optional } from '../../config';
 import { businessRoles, businesses, categories, users } from '../db/schema';
 import { openStatus } from '../businesses/hours';
+import { managerRole } from '../businesses/access';
 import { businessJsonLd } from '../businesses/jsonld';
 import type { BusinessRecord } from '../businesses/store';
 
+/** Pages the owner took down are left out of every public list. */
+const shown = sql`(${businesses.data}->>'taken_down') is distinct from 'true'`;
 const escapeLike = (s: string) => s.replace(/[\\%_]/g, (c) => `\\${c}`);
 const publicBase = () => optional('PUBLIC_BASE_URL', 'http://localhost:5173').replace(/\/$/, '');
 
@@ -46,7 +49,7 @@ export async function businessRoutes(app: FastifyInstance) {
     const rows = await db
       .select({ id: categories.id, name: categories.name, count: sql<number>`count(${businesses.id})::int` })
       .from(categories)
-      .leftJoin(businesses, and(eq(businesses.category, categories.id), isNull(businesses.deletedAt)))
+      .leftJoin(businesses, and(eq(businesses.category, categories.id), isNull(businesses.deletedAt), shown))
       .groupBy(categories.id, categories.name)
       .orderBy(asc(categories.name));
     return { categories: rows };
@@ -62,6 +65,7 @@ export async function businessRoutes(app: FastifyInstance) {
     const terms = (q ?? '').toLowerCase().split(/\s+/).filter(Boolean).slice(0, 6);
     const where = and(
       isNull(businesses.deletedAt),
+      shown,
       category ? eq(businesses.category, category) : undefined,
       ...terms.map((t) => ilike(businesses.searchText, `%${escapeLike(t)}%`)),
     );
@@ -76,7 +80,7 @@ export async function businessRoutes(app: FastifyInstance) {
   });
 
   app.get('/api/town/summary', async () => {
-    const rows = await db.select({ data: businesses.data }).from(businesses).where(isNull(businesses.deletedAt));
+    const rows = await db.select({ data: businesses.data }).from(businesses).where(and(isNull(businesses.deletedAt), shown));
     const now = new Date();
     return {
       total: rows.length,
@@ -88,6 +92,8 @@ export async function businessRoutes(app: FastifyInstance) {
     const { id } = z.object({ id: z.string().max(100) }).parse(req.params);
     const [row] = await db.select().from(businesses).where(and(eq(businesses.id, id), isNull(businesses.deletedAt)));
     if (!row) return reply.code(404).send({ error: 'Business not found' });
+    // A page the owner took down is only visible to the people who run it.
+    if ((row.data as BusinessRecord).taken_down === true && !(await managerRole(req.user, id))) return reply.code(404).send({ error: 'Business not found' });
 
     const record = row.data as BusinessRecord;
     // Internal ids stay on the server.
@@ -110,7 +116,7 @@ export async function businessRoutes(app: FastifyInstance) {
   // Link previews and structured data are written into the page by the server.
   registerMeta('/business/:id', async ({ id }) => {
     const [row] = await db.select().from(businesses).where(and(eq(businesses.id, id), isNull(businesses.deletedAt)));
-    if (!row) return null;
+    if (!row || (row.data as BusinessRecord).taken_down === true) return null;
     const b = row.data as BusinessRecord;
     const address = b.address as { street?: string; town?: string } | undefined;
     return {

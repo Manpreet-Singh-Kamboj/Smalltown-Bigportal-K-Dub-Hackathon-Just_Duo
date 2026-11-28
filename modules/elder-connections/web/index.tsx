@@ -1,6 +1,6 @@
 // Modules may import ONLY from '@web-platform'.
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react';
-import { Link, useParams, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, useLocation, useParams, useSearchParams } from 'react-router-dom';
 import { api, ApiError, track, useSession, type ModuleWeb } from '@web-platform';
 import './elders.css';
 
@@ -19,7 +19,7 @@ function ExperienceCard({ e, labels }: { e: ExpCard; labels: Record<string, stri
     <article className={`ec-card ec-cat-${e.category}`}>
       <div className="ec-band"><span>{labels[e.category] ?? e.category}</span><span>{shortWhen(e.nextStarts)}</span></div>
       <div className="ec-body">
-        <h3><Link to={`/elders/experiences/${e.id}`}>{e.title}</Link></h3>
+        <h3><Link to={`/community-connections/experiences/${e.id}`}>{e.title}</Link></h3>
         <p className="ec-meta">{e.host.name}{e.host.neighbourhood ? ` · ${e.host.neighbourhood.replace('-', ' ')}` : ''}</p>
         <p>{e.summary}</p>
         <p className="ec-meta">{e.durationMinutes} min · Free{e.minAge ? ` · ages ${e.minAge}+` : ''}{e.nextSpotsLeft <= 3 ? ` · ${e.nextSpotsLeft ? `${e.nextSpotsLeft} places left` : 'full'}` : ''}</p>
@@ -33,7 +33,7 @@ function OfferCard({ o }: { o: Offer }) {
     <article className="ec-card">
       <div className="ec-band"><span>{o.name}</span><span>{o.neighbourhood ? o.neighbourhood.replace('-', ' ') : 'Fergie'}</span></div>
       <div className="ec-body">
-        <h3><Link to={`/elders/offers/${o.id}`}>{o.headline}</Link></h3>
+        <h3><Link to={`/community-connections/offers/${o.id}`}>{o.headline}</Link></h3>
         <ul className="ec-topics">{o.topics.map((t) => <li key={t}>{t}</li>)}</ul>
         <p className="ec-meta">{o.availability}</p>
       </div>
@@ -63,9 +63,9 @@ function Hub() {
         <h1>Community Connections</h1>
         <p>Farmers, makers and the people who remember Fergie open their doors. Visit a barn, learn to can tomatoes, hear a story, or ask someone with a lifetime of skill to show you how.</p>
         <p className="ec-actions">
-          <Link className="button ghost" to="/elders/me">My page</Link>{' '}
-          <Link className="button ghost" to="/elders/become-host">Become a host</Link>{' '}
-          <Link className="button ghost" to="/elders/offer">Offer to mentor</Link>
+          <Link className="button ghost" to="/community-connections/me">My page</Link>{' '}
+          <Link className="button ghost" to="/community-connections/become-host">Become a host</Link>{' '}
+          <Link className="button ghost" to="/community-connections/offer">Offer to mentor</Link>
         </p>
       </section>
 
@@ -101,7 +101,7 @@ function Hub() {
               <li key={h.id}>
                 <article className="ec-card">
                   <div className="ec-band"><span>{KIND[h.kind] ?? h.kind}</span><span>{h.experiences} coming up</span></div>
-                  <div className="ec-body"><h3><Link to={`/elders/hosts/${h.id}`}>{h.name}</Link></h3><p>{h.about}</p></div>
+                  <div className="ec-body"><h3><Link to={`/community-connections/hosts/${h.id}`}>{h.name}</Link></h3><p>{h.about}</p></div>
                 </article>
               </li>
             ))}
@@ -144,14 +144,14 @@ function ExperiencePage() {
     else { await navigator.clipboard.writeText(location.href); setMsg('Link copied.'); }
   }
 
-  if (missing) return <main><h1>We could not find that</h1><p><Link to="/elders">Back to Community Connections</Link></p></main>;
+  if (missing) return <main><h1>We could not find that</h1><p><Link to="/community-connections">Back to Community Connections</Link></p></main>;
   if (!d) return <main><p>Loading...</p></main>;
   const e = d.experience;
   return (
     <main className="ec-detail">
-      <p><Link to="/elders">Community Connections</Link></p>
+      <p><Link to="/community-connections">Community Connections</Link></p>
       <h1>{e.title}</h1>
-      <p>Hosted by <Link to={`/elders/hosts/${d.host.id}`}>{d.host.name}</Link>{d.host.businessId ? <> · <Link to={`/business/${d.host.businessId}`}>business page</Link></> : null}</p>
+      <p>Hosted by <Link to={`/community-connections/hosts/${d.host.id}`}>{d.host.name}</Link>{d.host.businessId ? <> · <Link to={`/business/${d.host.businessId}`}>business page</Link></> : null}</p>
       <p>{e.description}</p>
       <dl>
         <dt>Time</dt><dd>About {e.durationMinutes} minutes</dd>
@@ -186,12 +186,12 @@ function HostPage() {
   if (!d) return <main><p>Loading...</p></main>;
   return (
     <main>
-      <p><Link to="/elders?tab=hosts">All hosts</Link></p>
+      <p><Link to="/community-connections?tab=hosts">All hosts</Link></p>
       <h1>{d.host.name}</h1>
       <p className="ec-meta">{KIND[d.host.kind]}{d.host.businessId ? <> · <Link to={`/business/${d.host.businessId}`}>See their business page</Link></> : null}</p>
       <p>{d.host.about}</p>
       <h2>Coming up</h2>
-      {d.experiences.length ? <ul className="ec-grid">{d.experiences.map((e) => <li key={e.id}><article className={`ec-card ec-cat-${e.category}`}><div className="ec-band"><span>{shortWhen(e.nextStarts)}</span></div><div className="ec-body"><h3><Link to={`/elders/experiences/${e.id}`}>{e.title}</Link></h3><p>{e.summary}</p></div></article></li>)}</ul> : <p>Nothing scheduled right now.</p>}
+      {d.experiences.length ? <ul className="ec-grid">{d.experiences.map((e) => <li key={e.id}><article className={`ec-card ec-cat-${e.category}`}><div className="ec-band"><span>{shortWhen(e.nextStarts)}</span></div><div className="ec-body"><h3><Link to={`/community-connections/experiences/${e.id}`}>{e.title}</Link></h3><p>{e.summary}</p></div></article></li>)}</ul> : <p>Nothing scheduled right now.</p>}
     </main>
   );
 }
@@ -214,7 +214,7 @@ function OfferPage() {
   }
   return (
     <main className="ec-detail">
-      <p><Link to="/elders?tab=mentors">Someone to learn from</Link></p>
+      <p><Link to="/community-connections?tab=mentors">Someone to learn from</Link></p>
       <h1>{o.name}: {o.headline}</h1>
       <ul className="ec-topics">{o.topics.map((t) => <li key={t}>{t}</li>)}</ul>
       <p>{o.about}</p>
@@ -308,13 +308,13 @@ function MePage() {
   const decide = async (id: string, decision: 'accepted' | 'declined') => { await api(`${API}/intros/${id}/decide`, { method: 'POST', body: { decision } }); load(); };
   return (
     <main>
-      <p><Link to="/elders">Community Connections</Link></p>
+      <p><Link to="/community-connections">Community Connections</Link></p>
       <h1>My page</h1>
       <Section title="Places I have reserved">
-        {m.plans.length ? <ul>{m.plans.map((p) => <li key={p.experienceId + p.starts}><Link to={`/elders/experiences/${p.experienceId}`}>{p.title}</Link>, {when(p.starts)} ({p.partySize})</li>)}</ul> : <p>Nothing reserved. <Link to="/elders">Find something to do</Link>.</p>}
+        {m.plans.length ? <ul>{m.plans.map((p) => <li key={p.experienceId + p.starts}><Link to={`/community-connections/experiences/${p.experienceId}`}>{p.title}</Link>, {when(p.starts)} ({p.partySize})</li>)}</ul> : <p>Nothing reserved. <Link to="/community-connections">Find something to do</Link>.</p>}
       </Section>
       <Section title="My mentoring profile">
-        {m.offer ? <p>{m.offer.headline} ({m.offer.status === 'approved' ? <Link to={`/elders/offers/${m.offer.id}`}>live</Link> : m.offer.status})</p> : <p>You have not offered anything yet. <Link to="/elders/offer">Write your profile</Link>.</p>}
+        {m.offer ? <p>{m.offer.headline} ({m.offer.status === 'approved' ? <Link to={`/community-connections/offers/${m.offer.id}`}>live</Link> : m.offer.status})</p> : <p>You have not offered anything yet. <Link to="/community-connections/offer">Write your profile</Link>.</p>}
         {m.incoming.length ? (
           <>
             <h3>People who would like to talk</h3>
@@ -331,7 +331,7 @@ function MePage() {
             <h3>{h.name} ({h.status})</h3>
             {h.status === 'approved' ? (adding === h.id ? <AddExperience hostId={h.id} done={() => { setAdding(null); setMsg('Sent for review. An admin will check it before it shows.'); load(); }} /> : <HostSummary hostId={h.id} onAdd={() => setAdding(h.id)} />) : <p>Waiting for an admin to check this.</p>}
           </div>
-        )) : <p>You do not host anything yet. <Link to="/elders/become-host">Become a host</Link>.</p>}
+        )) : <p>You do not host anything yet. <Link to="/community-connections/become-host">Become a host</Link>.</p>}
         {msg ? <p role="status">{msg}</p> : null}
       </Section>
       {m.sent.length ? <Section title="People I asked"><ul>{m.sent.map((s, i) => <li key={i}>{s.to}: {s.status}</li>)}</ul></Section> : null}
@@ -339,7 +339,7 @@ function MePage() {
   );
 }
 
-function Simple({ title, children }: { title: string; children: ReactNode }) { return <main><p><Link to="/elders">Community Connections</Link></p><h1>{title}</h1>{children}</main>; }
+function Simple({ title, children }: { title: string; children: ReactNode }) { return <main><p><Link to="/community-connections">Community Connections</Link></p><h1>{title}</h1>{children}</main>; }
 
 function BecomeHost() {
   const { user } = useSession();
@@ -349,7 +349,7 @@ function BecomeHost() {
   const [error, setError] = useState('');
   useEffect(() => { document.title = 'Become a host | Community Connections'; if (user) api<{ businesses: { id: string; name: string }[] }>('/api/me/businesses').then((d) => setMine(d.businesses)).catch(() => undefined); }, [user]);
   if (!user) return <Simple title="Become a host"><p><Link to="/login">Sign in</Link> to apply.</p></Simple>;
-  if (done) return <Simple title="Thank you"><p>An admin will look at your application. Once approved you can add experiences from <Link to="/elders/me">your page</Link>.</p></Simple>;
+  if (done) return <Simple title="Thank you"><p>An admin will look at your application. Once approved you can add experiences from <Link to="/community-connections/me">your page</Link>.</p></Simple>;
   async function submit(ev: FormEvent<HTMLFormElement>) {
     ev.preventDefault();
     const f = new FormData(ev.currentTarget);
@@ -418,7 +418,7 @@ function HomeStrip() {
       <h2 id="home-elders">Community Connections</h2>
       <p>Meet the people who make Fergie: barn visits, canning lessons and stories, hosted by farmers, makers and long-time neighbours.</p>
       <ul className="ec-strip">{d.experiences.slice(0, 6).map((e) => <li key={e.id}><ExperienceCard e={e} labels={d.categories} /></li>)}</ul>
-      <p><Link to="/elders">See all Community Connections</Link></p>
+      <p><Link to="/community-connections">See all Community Connections</Link></p>
     </section>
   );
 }
@@ -432,21 +432,28 @@ function VisitHere({ businessId }: { businessId?: string }) {
     <section aria-labelledby="visit-here">
       <h2 id="visit-here">Visit and learn</h2>
       <p>{h.name} opens its doors to neighbours: {h.experiences} {h.experiences === 1 ? 'experience' : 'experiences'} coming up.</p>
-      <p><Link className="button ghost" to={`/elders/hosts/${h.id}`}>See what is on</Link></p>
+      <p><Link className="button ghost" to={`/community-connections/hosts/${h.id}`}>See what is on</Link></p>
     </section>
   );
+}
+
+/** Old /elders links keep working: send them to the same page under the new name. */
+function OldAddress() {
+  const { pathname, search } = useLocation();
+  return <Navigate to={pathname.replace('/elders', '/community-connections') + search} replace />;
 }
 
 const mod: ModuleWeb = {
   id: 'elder-connections',
   routes: [
-    { path: '/elders', element: <Hub /> },
-    { path: '/elders/me', element: <MePage /> },
-    { path: '/elders/become-host', element: <BecomeHost /> },
-    { path: '/elders/offer', element: <OfferForm /> },
-    { path: '/elders/experiences/:id', element: <ExperiencePage /> },
-    { path: '/elders/hosts/:id', element: <HostPage /> },
-    { path: '/elders/offers/:id', element: <OfferPage /> },
+    { path: '/elders/*', element: <OldAddress /> },
+    { path: '/community-connections', element: <Hub /> },
+    { path: '/community-connections/me', element: <MePage /> },
+    { path: '/community-connections/become-host', element: <BecomeHost /> },
+    { path: '/community-connections/offer', element: <OfferForm /> },
+    { path: '/community-connections/experiences/:id', element: <ExperiencePage /> },
+    { path: '/community-connections/hosts/:id', element: <HostPage /> },
+    { path: '/community-connections/offers/:id', element: <OfferPage /> },
   ],
   nav: [],
   slots: {

@@ -37,9 +37,12 @@ export function registerCoreQueueTypes() {
     label: 'Business claim',
     async onApprove(tx, item, admin) {
       if (!item.submittedBy) throw Object.assign(new Error('This claim has no person attached'), { statusCode: 409 });
+      const today = new Date().toISOString().slice(0, 10);
       await businessChange(tx, item, admin, 'Claim approved', (b) => ({
         ...b,
         claim: { status: 'verified', owner_user_id: item.submittedBy },
+        sources: [...((b.sources as unknown[]) ?? []), { fields: ['ownership'], source: 'verified by an admin against the business registration', as_of: today }],
+        last_updated: today,
       }));
       await tx
         .insert(businessRoles)
@@ -58,6 +61,16 @@ export function registerCoreQueueTypes() {
         if (claim?.status !== 'pending') return b as Json;
         return { ...b, claim: { status: 'unclaimed', owner_user_id: null } };
       });
+    },
+  });
+
+  // The owner asks to take the page off the public site. Nothing happens until an admin approves.
+  // Approving hides the page; it never deletes anything, and it can be put back.
+  registerQueueType('takedown_request', {
+    label: 'Take page down',
+    async onApprove(tx, item, admin) {
+      const today = new Date().toISOString().slice(0, 10);
+      await businessChange(tx, item, admin, 'Page taken off the public site (owner asked)', (b) => ({ ...b, taken_down: true, last_updated: today }));
     },
   });
 

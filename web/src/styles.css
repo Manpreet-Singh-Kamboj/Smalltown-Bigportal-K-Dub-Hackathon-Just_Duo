@@ -500,3 +500,16 @@ button.on { background: var(--accent); color: var(--ink); }
 .stage-controls { display: flex; gap: 1rem; align-items: center; justify-content: center; margin-top: .5rem; }
 @media (prefers-reduced-motion: reduce) { .stage-card { transition: none; } }
 @media (max-width: 40rem) { .stage-card { transform: translateX(calc(-50% + var(--off) * 92%)) scale(calc(1 - var(--off) * var(--off) * .06)); } }
+
+/* Admin review queue: list on the left, chosen item on the right */
+.rq { display: grid; grid-template-columns: minmax(16rem, 22rem) 1fr; gap: 1.2rem; align-items: start; margin-top: 1rem; }
+.rq-list { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; max-height: 70vh; overflow-y: auto; }
+.rq-row { width: 100%; text-align: left; display: grid; gap: .15rem; background: var(--paper); color: var(--ink); border: var(--border); border-radius: 10px; padding: .6rem .8rem; min-height: 44px; box-shadow: none; }
+.rq-row[aria-current='true'] { background: var(--tint); box-shadow: var(--press-sm); }
+.rq-kind { font-size: .8rem; text-transform: uppercase; letter-spacing: .05em; color: var(--brick); }
+.rq-row small { color: var(--muted); }
+.rq-detail { position: sticky; top: 1rem; }
+.rq-reg { background: var(--tint); border: var(--border); border-radius: 10px; padding: .6rem .8rem; }
+.rq-decide { display: grid; gap: .6rem; margin-top: 1rem; }
+.rq-search { display: block; max-width: 24rem; margin: .5rem 0; }
+@media (max-width: 52rem) { .rq { grid-template-columns: 1fr; } .rq-list { max-height: 18rem; } .rq-detail { position: static; } }

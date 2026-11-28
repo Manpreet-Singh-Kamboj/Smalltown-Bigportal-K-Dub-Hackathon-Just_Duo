@@ -40,7 +40,7 @@ export async function adminRoutes(app: FastifyInstance) {
     const labels = queueTypeLabels();
     return {
       items: rows.map((r) => {
-        const payload = r.payload as { details?: string; proposed?: Record<string, unknown>; url?: string; as?: string; post_id?: string; snapshot?: string; reasons?: Record<string, number> };
+        const payload = r.payload as { details?: string; registration_id?: string; proposed?: Record<string, unknown>; url?: string; as?: string; post_id?: string; snapshot?: string; reasons?: Record<string, number> };
         const b = biz.get(r.entityId);
         return {
           id: r.id,
@@ -57,6 +57,7 @@ export async function adminRoutes(app: FastifyInstance) {
           decidedAt: r.decidedAt,
           decisionNote: r.decisionNote,
           details: payload.details ?? null,
+          registrationId: payload.registration_id ?? null,
           image: payload.url ? { url: payload.url, as: payload.as } : null,
           postId: payload.post_id ?? (r.itemType === 'board_post' ? r.entityId : null),
           snapshot: payload.snapshot ?? null,

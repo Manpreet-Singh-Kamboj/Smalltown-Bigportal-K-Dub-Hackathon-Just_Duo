@@ -20,8 +20,8 @@ export function App() {
   const [runsBusiness, setRunsBusiness] = useState(false);
   useEffect(() => {
     if (!user) return setRunsBusiness(false);
-    api<{ businesses: unknown[]; pendingClaims: unknown[] }>('/api/me/businesses')
-      .then((m) => setRunsBusiness(m.businesses.length + m.pendingClaims.length > 0))
+    api<{ businesses: unknown[]; claims: unknown[] }>('/api/me/businesses')
+      .then((m) => setRunsBusiness(m.businesses.length + m.claims.length > 0))
       .catch(() => setRunsBusiness(false));
   }, [user]);
   useEffect(() => setMenuOpen(false), [location.pathname]);
