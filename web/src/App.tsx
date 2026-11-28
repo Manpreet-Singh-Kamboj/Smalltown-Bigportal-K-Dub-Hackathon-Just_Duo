@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, NavLink, Route, Routes, useLocation } from 'react-router-dom';
-import { api, CookieBanner, useModules, useSession } from '@web-platform';
+import { api, CookieBanner, useModules, useModulesReady, useSession } from '@web-platform';
 import { BusinessPage } from './core/BusinessPage';
 import { Directory } from './core/Directory';
 import { Home } from './core/Home';
@@ -12,6 +12,7 @@ import { Board, BoardNew, BoardPost } from './core/Board';
 
 export function App() {
   const modules = useModules();
+  const modulesReady = useModulesReady();
   const { user, logout } = useSession();
   const [menuOpen, setMenuOpen] = useState(false);
   const location = useLocation();
@@ -73,7 +74,7 @@ export function App() {
           {modules.flatMap((m) => m.routes).map((r) => (
             <Route key={r.path} path={r.path} element={r.element} />
           ))}
-          <Route path="*" element={<main><h1>Page not found</h1><Link to="/">Back to the home page</Link></main>} />
+          <Route path="*" element={modulesReady ? <main><h1>Page not found</h1><Link to="/">Back to the home page</Link></main> : <main aria-busy="true"><p>Loading...</p></main>} />
         </Routes>
       </div>
       <footer className="site-footer">

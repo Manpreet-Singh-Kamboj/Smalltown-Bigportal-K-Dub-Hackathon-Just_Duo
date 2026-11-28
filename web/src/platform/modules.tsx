@@ -18,9 +18,11 @@ const found = import.meta.glob(['../../../modules/*/web/index.tsx', '!../../../m
 const onDisk: ModuleWeb[] = Object.values(found).map((m) => m.default);
 
 const Ctx = createContext<ModuleWeb[]>([]);
+const ReadyCtx = createContext(false);
 
 export function ModuleProvider({ children }: { children: ReactNode }) {
   const [active, setActive] = useState<ModuleWeb[]>([]);
+  const [ready, setReady] = useState(false);
 
   useEffect(() => {
     api<{ modules: { id: string }[] }>('/api/modules')
@@ -28,13 +30,20 @@ export function ModuleProvider({ children }: { children: ReactNode }) {
         const ids = new Set(modules.map((m) => m.id));
         setActive(onDisk.filter((m) => ids.has(m.id)));
       })
-      .catch(() => setActive([]));
+      .catch(() => setActive([]))
+      .finally(() => setReady(true));
   }, []);
 
-  return <Ctx.Provider value={active}>{children}</Ctx.Provider>;
+  return (
+    <ReadyCtx.Provider value={ready}>
+      <Ctx.Provider value={active}>{children}</Ctx.Provider>
+    </ReadyCtx.Provider>
+  );
 }
 
 export const useModules = () => useContext(Ctx);
+/** False until we know which modules are on, so a direct link to a module page does not flash "not found". */
+export const useModulesReady = () => useContext(ReadyCtx);
 
 /** A named place on a core page where modules can add things. Renders nothing if none do. */
 export function Slot({ name, ...props }: { name: string } & Record<string, unknown>) {
