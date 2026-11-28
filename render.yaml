@@ -1,0 +1,30 @@
+# Render blueprint: one web service. Secrets are set in the Render dashboard, never in this file.
+services:
+  - type: web
+    name: fergie-portal
+    runtime: docker
+    plan: starter
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: 3000
+      - key: ENABLED_MODULES
+        value: "*"
+      - key: TOWN_DATA_DIR
+        value: data/seed
+      - key: SUPABASE_STORAGE_BUCKET
+        value: images
+      - key: PUBLIC_BASE_URL # set to your service URL, e.g. https://fergie-portal.onrender.com
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_ANON_KEY
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: DATABASE_URL
+        sync: false
+      - key: DEMO_PASSWORD
+        sync: false

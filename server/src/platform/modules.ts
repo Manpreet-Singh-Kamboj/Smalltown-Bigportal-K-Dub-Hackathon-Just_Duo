@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import type { FastifyInstance, FastifyPluginAsync } from 'fastify';
-import { MODULES_DIR, optional } from '../config';
+import { MODULES_DIR } from '../config';
 
 export interface ModuleManifest {
   id: string;
@@ -14,7 +14,8 @@ export interface ModuleManifest {
 /** Modules that exist on disk and are switched on by ENABLED_MODULES ("*" = all). */
 export function listEnabledModules(): ModuleManifest[] {
   if (!fs.existsSync(MODULES_DIR)) return [];
-  const setting = optional('ENABLED_MODULES', '*').trim();
+  // Not set at all means every module. Set but empty means none.
+  const setting = (process.env.ENABLED_MODULES ?? '*').trim();
   const wanted = setting === '*' ? null : new Set(setting.split(',').map((s) => s.trim()).filter(Boolean));
 
   const found = fs

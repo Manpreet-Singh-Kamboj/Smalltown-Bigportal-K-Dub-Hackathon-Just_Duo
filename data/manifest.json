@@ -109,6 +109,20 @@
       "checksums": {
         "data/team/town_photos/photos.json": "c85548a3096127204f1be52cc3865d9dca5f7cbf3a44c12fd62d04259a893df9"
       }
+    },
+    {
+      "id": "elder-connections",
+      "kind": "synthetic",
+      "description": "Fictional hosts (farms, makers, community groups, two retired residents), their experiences with dated sessions, and 'what I can offer' mentoring profiles for Fergie. Built from the Fergie seed's businesses, groups and residents aged 65 and over. Uses only public details (names of businesses and groups, a resident's first name and last initial).",
+      "files": [
+        "modules/elder-connections/data/elder_connections.json"
+      ],
+      "script": "modules/elder-connections/data/generate.py",
+      "license": "The Unlicense",
+      "fictional": true,
+      "checksums": {
+        "modules/elder-connections/data/elder_connections.json": "14cf8d3a937c4ee589fcc1aa6cf59b3e08a1a3c899933149df84655fe380784a"
+      }
     }
   ]
 }
