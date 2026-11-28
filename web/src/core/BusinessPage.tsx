@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { api, ApiError, Slot, track } from '@web-platform';
-import { DoorSign, StoneTile, prettyDate, prettyPlace } from './components';
+import { DoorSign, LogoPlate, categoryLook, prettyDate, prettyPlace } from './components';
+import { ManageBusiness } from './ManageBusiness';
 import type { BusinessDetail, OpenStatus } from './types';
 
 const DAYS: [string, string][] = [
@@ -39,6 +40,12 @@ export function BusinessPage() {
   const { id } = useParams();
   const [data, setData] = useState<{ business: BusinessDetail; now: OpenStatus; people: { name: string; role: string }[] } | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [canEdit, setCanEdit] = useState(false);
+
+  const reload = () =>
+    api<typeof data>(`/api/businesses/${id}`).then((d) => {
+      if (d) setData(d);
+    });
 
   useEffect(() => {
     let live = true;
@@ -52,6 +59,9 @@ export function BusinessPage() {
         track({ eventType: 'page_view', entityType: 'business', entityId: d.business.id });
       })
       .catch((e) => live && setError(e instanceof ApiError && e.status === 404 ? 'missing' : 'failed'));
+    api<{ canEdit: boolean }>(`/api/businesses/${id}/mine`)
+      .then((m) => live && setCanEdit(m.canEdit))
+      .catch(() => live && setCanEdit(false));
     return () => {
       live = false;
     };
@@ -80,8 +90,8 @@ export function BusinessPage() {
     <main className="business-page">
       <p><Link to="/">Back to all places</Link></p>
 
-      <header className="shopfront">
-        <StoneTile name={b.name} category={b.category} size="lg" />
+      <header className="shopfront" style={categoryLook(b.category)}>
+        <LogoPlate name={b.name} logo={b.logo?.url} size="lg" />
         <div>
           <h1>{b.name}</h1>
           <p className="business-kind">
@@ -113,6 +123,20 @@ export function BusinessPage() {
           {b.owner_content.edited && <p className="source">Written by the verified owner on {prettyDate(b.owner_content.edited)}.</p>}
         </section>
       )}
+
+      {(b.gallery?.length ?? 0) > 0 && !canEdit && (
+        <section aria-labelledby="photos-heading">
+          <h2 id="photos-heading">Photos</h2>
+          <ul className="gallery">
+            {b.gallery!.map((p) => (
+              <li key={p.id}><img src={p.url} alt={p.alt || `${b.name}`} loading="lazy" /></li>
+            ))}
+          </ul>
+          <p className="source">{sourceNote(b, 'gallery')}</p>
+        </section>
+      )}
+
+      {canEdit && <ManageBusiness business={b} onChanged={() => void reload()} />}
 
       {liveDeals.length > 0 && (
         <section aria-labelledby="deals-heading">

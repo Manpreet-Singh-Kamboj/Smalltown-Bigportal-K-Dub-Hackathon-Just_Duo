@@ -16,7 +16,8 @@
     "module:new": "node scripts/new-module.mjs",
     "test": "npm run test -w server",
     "typecheck": "npm run typecheck -w server && npm run typecheck -w web",
-    "db:reindex": "npm run -w server reindex"
+    "db:reindex": "npm run -w server reindex",
+    "storage:setup": "npm run -w server storage-setup"
   },
   "devDependencies": {
     "concurrently": "^9.0.0"

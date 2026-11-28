@@ -12,9 +12,16 @@ export interface BusinessSummary {
   neighbourhood: string | null;
   street: string | null;
   phone: string | null;
+  logo: string | null;
   claimStatus: 'unclaimed' | 'pending' | 'verified';
   lastUpdated: string | null;
   now: OpenStatus;
+}
+
+export interface GalleryImage {
+  id: string;
+  url: string;
+  alt: string;
 }
 
 export type Hours = Record<string, [string, string][]>;
@@ -41,6 +48,8 @@ export interface BusinessDetail {
   sources?: { fields: string[]; source: string; as_of: string }[];
   last_updated?: string | null;
   data_note?: string | null;
+  logo?: { url: string } | null;
+  gallery?: GalleryImage[];
   claimStatus: 'unclaimed' | 'pending' | 'verified';
 }
 

@@ -32,6 +32,7 @@ function summary(b: BusinessRecord) {
     neighbourhood: address?.neighbourhood ?? null,
     street: address?.street ?? null,
     phone: (b.phone as string | null) ?? null,
+    logo: (b.logo as { url?: string } | null)?.url ?? null,
     claimStatus: b.claim?.status ?? 'unclaimed',
     lastUpdated: (b.last_updated as string | null) ?? null,
     now: openStatus(b as never),

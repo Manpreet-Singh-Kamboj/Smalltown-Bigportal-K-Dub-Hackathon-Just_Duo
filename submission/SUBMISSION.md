@@ -145,3 +145,10 @@ If judges can't reach it from this file, they can't judge it.
 | Bounty | Evidence | Video timestamp |
 |---|---|---|
 | | | |
+
+## Logos, photos and category cards (decisions)
+- Business cards and the business page header use a banner coloured and patterned by category (generated shapes, not images). The logo sits on a white plate. With no logo, the business name is shown as a text logo.
+- Verified owners and admins can upload a logo and up to 12 photos, rearrange them (drag and drop, or buttons for keyboard users) and remove them. Every change goes through `applyChange()` and is logged as `owner_edit` or `admin_edit`. Removing a photo only takes it off the page; the file stays in storage so a rollback can bring it back.
+- Uploads: JPEG, PNG or WebP, up to 5 MB, file contents checked against the type, on the server. The image bucket is created with `npm run storage:setup`.
+- Not built yet: photos from people who are not verified owners should go to the review queue. For now the server refuses them (403).
+- Not built yet: choosing the number of grid columns for the gallery.

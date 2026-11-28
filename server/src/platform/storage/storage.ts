@@ -31,3 +31,8 @@ export async function saveImage(opts: { folder: string; data: Buffer; contentTyp
 export async function deleteImage(key: string) {
   await provider.remove(key);
 }
+
+/** Run once per project: makes sure the place images are stored exists. */
+export async function ensureStorage() {
+  return provider.ensureBucket();
+}

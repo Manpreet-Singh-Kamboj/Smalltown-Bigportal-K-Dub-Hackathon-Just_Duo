@@ -10,7 +10,8 @@
     "db:seed": "tsx src/db/seed.ts",
     "test": "vitest run",
     "typecheck": "tsc -p tsconfig.json",
-    "reindex": "tsx src/db/reindex.ts"
+    "reindex": "tsx src/db/reindex.ts",
+    "storage-setup": "tsx src/db/storage-setup.ts"
   },
   "dependencies": {
     "@fastify/cookie": "^11.0.0",

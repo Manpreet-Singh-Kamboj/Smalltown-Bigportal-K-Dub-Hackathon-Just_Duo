@@ -31,6 +31,10 @@ export function businessJsonLd(b: BusinessRecord, baseUrl: string) {
     description: b.description ?? undefined,
     url: (b.website as string | null) ?? `${baseUrl}/business/${b.id}`,
     telephone: (b.phone as string | null) ?? undefined,
+    logo: (b.logo as { url?: string } | null)?.url ?? undefined,
+    image: ((b.gallery as { url: string }[] | undefined) ?? []).map((g) => g.url).slice(0, 6).filter(Boolean).length
+      ? (b.gallery as { url: string }[]).map((g) => g.url).slice(0, 6)
+      : undefined,
     priceRange: (b.price_level as string | null) ?? undefined,
     address: address && {
       '@type': 'PostalAddress',
