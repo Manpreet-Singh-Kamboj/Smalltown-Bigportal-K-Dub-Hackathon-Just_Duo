@@ -16,10 +16,14 @@ function toAuthed(row: typeof users.$inferSelect): AuthedUser {
     displayName: row.displayName,
     role: row.role === 'admin' ? 'admin' : 'resident',
     residentType: ((row.profile as { resident_type?: string } | null)?.resident_type) ?? null,
+    blocked: row.accountStatus === 'blocked',
   };
 }
 
-export async function register(email: string, password: string, displayName: string, residentType: string | null = null) {
+/** A blocked account (for spam) can still sign in and read. It just cannot send anything. */
+const canSignIn = (status: string) => status === 'active' || status === 'blocked';
+
+export async function register(email: string, password: string, displayName: string, profile: Record<string, unknown> | null = null) {
   const db = getDb();
   const existing = await db.select().from(users).where(eq(users.email, email)).limit(1);
   if (existing.length) throw new AuthError('An account with that email already exists', 409);
@@ -27,7 +31,7 @@ export async function register(email: string, password: string, displayName: str
   const identity = await provider.signUp(email, password);
   const [row] = await db
     .insert(users)
-    .values({ externalAuthId: identity.externalId, email, displayName, role: 'resident', profile: residentType ? { resident_type: residentType } : null })
+    .values({ externalAuthId: identity.externalId, email, displayName, role: 'resident', profile })
     .returning();
   return toAuthed(row);
 }
@@ -71,7 +75,7 @@ export async function login(email: string, password: string) {
   const session = await provider.signIn(email, password);
   const user = await findByExternalId(session.externalId);
   if (!user) throw new AuthError('This account is not set up for the portal', 403);
-  if (user.accountStatus !== 'active') throw new AuthError('This account is not active', 403);
+  if (!canSignIn(user.accountStatus)) throw new AuthError('This account is not active', 403);
   return { user: toAuthed(user), token: session.token, expiresIn: session.expiresIn };
 }
 
@@ -81,7 +85,7 @@ export async function currentUser(token: string | undefined): Promise<AuthedUser
   const identity = await provider.verifyToken(token);
   if (!identity) return null;
   const user = await findByExternalId(identity.externalId);
-  if (!user || user.accountStatus !== 'active') return null;
+  if (!user || !canSignIn(user.accountStatus)) return null;
   return toAuthed(user);
 }
 
@@ -104,7 +108,7 @@ async function findByExternalId(externalId: string) {
  */
 export async function requestPasswordReset(email: string, redirectTo: string) {
   const [user] = await getDb().select().from(users).where(eq(users.email, email)).limit(1);
-  if (!user || user.accountStatus !== 'active') return;
+  if (!user || !canSignIn(user.accountStatus)) return;
   await provider.requestPasswordReset(email, redirectTo);
 }
 

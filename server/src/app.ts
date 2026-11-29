@@ -34,6 +34,9 @@ import { businessRoutes } from './core/routes/businesses';
 import { townRoutes } from './core/routes/town';
 import { communityRoutes } from './core/routes/community';
 import { registerBusinessEntity } from './core/businesses/store';
+import { installRateLimit, installSpamGuard } from './core/abuse/guards';
+import { registerUserStatusEntity } from './core/abuse/block';
+import { captchaEnabled } from './platform/captcha/captcha';
 
 export async function buildApp() {
   const app = Fastify({ logger: true, bodyLimit: 1024 * 1024, trustProxy: isProd() });
@@ -42,7 +45,10 @@ export async function buildApp() {
   await app.register(compress, { threshold: 1024 });
   await app.register(cookie);
   await app.register(multipart, { limits: { fileSize: 5 * 1024 * 1024, files: 1 } });
+  installRateLimit(app);
   installAuth(app);
+  installSpamGuard(app);
+  if (isProd() && !captchaEnabled()) app.log.warn('TURNSTILE_SITE_KEY / TURNSTILE_SECRET_KEY are not set: sign-up has no "verify you are human" check');
 
   // One place that turns known errors into clean responses. Nothing leaks a stack trace.
   app.setErrorHandler((err, req, reply) => {
@@ -66,6 +72,7 @@ export async function buildApp() {
   registerCoreQueueTypes();
   registerBoardEntities();
   registerProfileEntity();
+  registerUserStatusEntity();
   registerHomeLayoutEntity();
   registerThemeEntity();
   registerBoardQueueTypes();

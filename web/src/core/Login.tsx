@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { HumanCheck } from './HumanCheck';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { afterSignIn, api, useSession, type SessionUser } from '@web-platform';
 import { RESIDENT_TYPES } from './Profile';
@@ -12,6 +13,9 @@ export function Login() {
   const [mode, setMode] = useState<Mode>('login');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [captchaToken, setCaptchaToken] = useState<string | undefined>();
+  // Bumped after a failed sign-up: a human-check token works only once, so the widget needs a fresh one.
+  const [captchaRound, setCaptchaRound] = useState(0);
 
   async function run(path: string, body: unknown) {
     setBusy(true);
@@ -24,6 +28,7 @@ export function Login() {
       navigate(await afterSignIn(params.get('next'), me.user), { replace: true });
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Something went wrong');
+      if (path === '/api/auth/register') { setCaptchaToken(undefined); setCaptchaRound((n) => n + 1); }
     } finally {
       setBusy(false);
     }
@@ -32,7 +37,7 @@ export function Login() {
   function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const f = new FormData(e.currentTarget);
-    const body = Object.fromEntries(f);
+    const body = mode === 'register' ? { ...Object.fromEntries(f), captchaToken } : Object.fromEntries(f);
     void run(mode === 'login' ? '/api/auth/login' : '/api/auth/register', body);
   }
 
@@ -57,6 +62,12 @@ export function Login() {
           Password
           <input name="password" type="password" required minLength={8} autoComplete={mode === 'login' ? 'current-password' : 'new-password'} />
         </label>
+        {mode === 'register' && (
+          <label className="check">
+            <input type="checkbox" name="acceptPrivacy" required /> I accept the <Link to="/privacy" target="_blank" rel="noopener">privacy policy</Link>
+          </label>
+        )}
+        {mode === 'register' && <HumanCheck key={captchaRound} onToken={setCaptchaToken} />}
         <button disabled={busy}>{mode === 'login' ? 'Sign in' : 'Sign up'}</button>
       </form>
       {mode === 'login' && <p><Link to="/forgot-password">Forgot your password?</Link></p>}

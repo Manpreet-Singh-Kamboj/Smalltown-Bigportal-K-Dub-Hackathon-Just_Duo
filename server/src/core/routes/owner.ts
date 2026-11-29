@@ -144,6 +144,9 @@ export async function ownerRoutes(app: FastifyInstance) {
       .regex(/^[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$/, 'Enter your business registration ID like 0000-0000-0000'),
   });
 
+  const MAX_PENDING_CLAIMS = 2;
+  const MAX_OWNED = 3;
+
   // A resident asks to become the owner. The page says "pending" until an admin decides.
   app.post('/api/businesses/:id/claim', { preHandler: requireSignedIn }, async (req) => {
     const { id } = idParam.parse(req.params);
@@ -162,6 +165,22 @@ export async function ownerRoutes(app: FastifyInstance) {
       .from(reviewQueue)
       .where(and(eq(reviewQueue.itemType, 'claim'), eq(reviewQueue.entityId, id), eq(reviewQueue.submittedBy, req.user!.id), eq(reviewQueue.status, 'rejected')));
     if (turnedDown) throw Object.assign(new Error('Your earlier claim for this page was not approved. Please contact the town office.'), { statusCode: 403 });
+
+    // One account can't claim the whole town: at most MAX_PENDING_CLAIMS waiting, and MAX_OWNED verified pages.
+    // An admin can still make someone the owner of more by approving by hand.
+    const [{ waiting }] = await getDb()
+      .select({ waiting: count() })
+      .from(reviewQueue)
+      .where(and(eq(reviewQueue.itemType, 'claim'), eq(reviewQueue.submittedBy, req.user!.id), eq(reviewQueue.status, 'pending')));
+    if (waiting >= MAX_PENDING_CLAIMS)
+      throw Object.assign(new Error(`You already have ${waiting} claims waiting for review. Please wait for an admin to decide those first.`), { statusCode: 429 });
+    const [{ owned }] = await getDb()
+      .select({ owned: count() })
+      .from(businessRoles)
+      .innerJoin(businesses, eq(businesses.id, businessRoles.businessId))
+      .where(and(eq(businessRoles.userId, req.user!.id), eq(businessRoles.role, 'owner'), eq(businesses.claimStatus, 'verified')));
+    if (owned >= MAX_OWNED)
+      throw Object.assign(new Error(`One account can own up to ${MAX_OWNED} business pages. Please contact the town office if you run more.`), { statusCode: 403 });
 
     const item = await submit(req, 'claim', { details: why, registration_id: registrationId });
     await applyChange({

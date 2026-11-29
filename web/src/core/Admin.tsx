@@ -52,11 +52,12 @@ const SOURCES: Record<string, string> = {
   claim_submitted: 'Claim submitted',
   import: 'Seed import',
   rollback: 'Rollback',
+  auto_block: 'Blocked automatically for spam',
 };
 
 export function Admin() {
   const { user } = useSession();
-  const [tab, setTab] = useState<'queue' | 'history' | 'layout' | 'design'>(() => { const t = new URLSearchParams(window.location.search).get('tab'); return t === 'layout' || t === 'history' || t === 'design' ? t : 'queue'; });
+  const [tab, setTab] = useState<'queue' | 'history' | 'layout' | 'design' | 'blocked'>(() => { const t = new URLSearchParams(window.location.search).get('tab'); return t === 'layout' || t === 'history' || t === 'design' || t === 'blocked' ? t : 'queue'; });
 
   useEffect(() => {
     document.title = 'Admin | Fergie';
@@ -78,8 +79,9 @@ export function Admin() {
         <button role="tab" aria-selected={tab === 'history'} className={tab === 'history' ? '' : 'ghost'} onClick={() => setTab('history')}>Change history</button>
         <button role="tab" aria-selected={tab === 'layout'} className={tab === 'layout' ? '' : 'ghost'} onClick={() => setTab('layout')}>Home page layout</button>
         <button role="tab" aria-selected={tab === 'design'} className={tab === 'design' ? '' : 'ghost'} onClick={() => setTab('design')}>Site design</button>
+        <button role="tab" aria-selected={tab === 'blocked'} className={tab === 'blocked' ? '' : 'ghost'} onClick={() => setTab('blocked')}>Blocked accounts</button>
       </div>
-      {tab === 'queue' ? <Queue /> : tab === 'history' ? <History /> : tab === 'design' ? <ThemeEditor /> : <HomeLayoutEditor />}
+      {tab === 'queue' ? <Queue /> : tab === 'history' ? <History /> : tab === 'design' ? <ThemeEditor /> : tab === 'blocked' ? <Blocked /> : <HomeLayoutEditor />}
     </main>
   );
 }
@@ -93,7 +95,7 @@ function titleOf(i: QueueItem) {
 }
 
 /** Everything an admin needs to decide one item. */
-function Detail({ i, note, setNote, busy, decide }: { i: QueueItem; note: string; setNote: (v: string) => void; busy: boolean; decide: (d: 'approve' | 'reject') => void }) {
+function Detail({ i, note, setNote, busy, decide, spam }: { i: QueueItem; note: string; setNote: (v: string) => void; busy: boolean; decide: (d: 'approve' | 'reject') => void; spam: () => void }) {
   return (
     <article className="card rq-detail" aria-labelledby="rq-title">
       <p className="muted"><strong>{i.label}</strong> from {i.submittedBy}, {prettyDateTime(i.submittedAt)}</p>
@@ -125,6 +127,7 @@ function Detail({ i, note, setNote, busy, decide }: { i: QueueItem; note: string
             <div className="row">
               <button type="button" disabled={busy} onClick={() => decide('approve')}>Approve</button>
               <button type="button" className="ghost" disabled={busy} onClick={() => decide('reject')}>Reject</button>
+              <button type="button" className="danger" disabled={busy} onClick={spam}>Spam: remove and block</button>
             </div>
           </div>
         ) : (
@@ -186,6 +189,22 @@ function Queue() {
     }
   }
 
+  async function spam(i: QueueItem) {
+    if (!window.confirm(`Block ${i.submittedBy}? All of their waiting requests will be removed, and they won't be able to send anything until an admin unblocks them.`)) return;
+    setBusy(true);
+    setMessage('');
+    try {
+      const r = await api<{ removed: number }>(`/api/admin/queue/${i.id}/spam`, { method: 'POST', body: { reason: notes[i.id] || undefined } });
+      setMessage(`Blocked ${i.submittedBy} and removed ${r.removed} waiting request${r.removed === 1 ? '' : 's'}. You can undo this under "Blocked accounts".`);
+      setOpenId(null);
+      load();
+    } catch (e) {
+      setMessage(e instanceof ApiError ? e.message : 'That did not work.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
     <section aria-labelledby="queue-h">
       <h2 id="queue-h">{status === 'pending' ? `Waiting for review${items ? ` (${items.length})` : ''}` : 'Decided'}</h2>
@@ -227,10 +246,49 @@ function Queue() {
                   </li>
                 ))}
               </ul>
-              {current && <Detail key={current.id} i={current} note={notes[current.id] ?? ''} setNote={(v) => setNotes({ ...notes, [current.id]: v })} busy={busy} decide={(d) => void decide(current, d)} />}
+              {current && <Detail key={current.id} i={current} note={notes[current.id] ?? ''} setNote={(v) => setNotes({ ...notes, [current.id]: v })} busy={busy} decide={(d) => void decide(current, d)} spam={() => void spam(current)} />}
             </div>
           )}
         </>
+      )}
+    </section>
+  );
+}
+
+/** People blocked for spam (automatically or by an admin), with a way to let them back in. */
+function Blocked() {
+  const [people, setPeople] = useState<{ id: string; name: string }[] | null>(null);
+  const [message, setMessage] = useState('');
+  const load = useCallback(() => {
+    api<{ people: { id: string; name: string }[] }>('/api/admin/blocked').then((d) => setPeople(d.people));
+  }, []);
+  useEffect(load, [load]);
+
+  async function unblock(p: { id: string; name: string }) {
+    setMessage('');
+    try {
+      await api(`/api/admin/blocked/${p.id}/unblock`, { method: 'POST', body: {} });
+      setMessage(`${p.name} can send requests again.`);
+      load();
+    } catch (e) {
+      setMessage(e instanceof ApiError ? e.message : 'That did not work.');
+    }
+  }
+
+  return (
+    <section aria-labelledby="blocked-h">
+      <h2 id="blocked-h">Blocked accounts</h2>
+      <p>These people can sign in and read the site, but can't send anything. Someone is blocked automatically after sending 10 review requests in an hour, or when an admin marks their request as spam.</p>
+      <p role="status" aria-live="polite">{message}</p>
+      {!people ? <SkeletonLines count={3} /> : people.length === 0 ? <p>Nobody is blocked.</p> : (
+        <ul className="notice-list">
+          {people.map((p) => (
+            <li key={p.id} className="card row">
+              <strong>{p.name}</strong>
+              <button type="button" className="small ghost" onClick={() => void unblock(p)}>Unblock</button>
+            </li>
+          ))}
+        </ul>
       )}
     </section>
   );

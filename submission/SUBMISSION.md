@@ -101,7 +101,15 @@ Risks we thought about:
 
 **Stack.** React and Vite, Fastify, Supabase Postgres through Drizzle, Supabase Auth. One Node service serves the API and the built app, so the server can put Open Graph tags and JSON-LD into the HTML for crawlers.
 
-**Adapters.** Auth, database, storage, analytics and messaging each sit behind a small interface in `server/src/platform/`, and only one `provider.ts` per port imports a vendor SDK. A test fails if that rule is broken (`server/src/architecture.test.ts`). Each port has one real provider and we haven't tried a second.
+**Adapters.** Auth, database, storage, analytics, messaging and captcha each sit behind a small interface in `server/src/platform/`, and only one `provider.ts` per port imports a vendor SDK. A test fails if that rule is broken (`server/src/architecture.test.ts`). Each port has one real provider and we haven't tried a second. The captcha port (Cloudflare Turnstile) needs no SDK, just one HTTPS call in its `provider.ts`, but the sign-up widget (`web/src/core/HumanCheck.tsx`) calls Turnstile's browser API, so changing vendor also means changing that file.
+
+**Abuse and spam.** All checked on the server.
+
+- One account can have at most 2 business claims waiting and own at most 3 verified pages. An admin can still approve more by hand.
+- Someone who sends 10 or more review requests in an hour is blocked automatically. An admin can also press "Spam: remove and block" on any queue item. Blocking takes all of that person's waiting requests out of the queue (each runs its normal "reject" step, so a pending claim goes back to unclaimed, and the item is kept with the note "Removed as spam") and refuses everything they send afterwards. They can still sign in and read. Block and unblock go through `applyChange()`, so they're in the change history and can be rolled back. Admin, Blocked accounts lists them, by name only, with an Unblock button.
+- Each IP address gets a request limit, kept in memory (`server/src/core/abuse/guards.ts`, no new package): 600 API calls and 120 writes a minute, 60 sign-ins per 10 minutes, and 20 sign-ups an hour. The limits are generous because a library or an event shares one address. This stops one machine from flooding the site. It does **not** stop a real DDoS, which has to be absorbed before traffic reaches the app (for example Cloudflare in front of the Render service). We haven't set that up. The limits reset when the server restarts, and they only work with one server.
+- Sign-up has a "verify you are human" check (Cloudflare Turnstile, free, usually with no puzzle). It's off when the keys aren't set, and the server logs a warning in production.
+- Sign-up asks people to accept the privacy policy, and we store when they did. The policy itself is still to be written: `/privacy` is a placeholder that describes how the site already works.
 
 **Removable modules.** Each module is a folder with its own routes, pages, tables and migrations, switched on by `ENABLED_MODULES`. Core never imports a module, and a test checks that. The events hub shows Community Connections sessions through a shared feed, so neither module imports the other. Modules add to core pages only through named slots, and the slot is empty when the module is off.
 
@@ -144,6 +152,8 @@ Risks we thought about:
 - The demo-login cookie is marked secure in production. When we ran the built app over plain http locally, the admin session didn't survive a reload. Please check the demo logins on the live URL.
 - Not validated: Google's Rich Results Test and the Schema.org validator, since they need a public URL.
 - Stretch modules (The new neighbour, Word of mouth) are not built.
+- The privacy policy text (the page is a placeholder).
+- Protection against a large DDoS (see "Abuse and spam"). The automatic spam block and the claim limits were checked by reading the code and by type and unit tests, not by sending real spam through the live database.
 
 ## Bounties
 

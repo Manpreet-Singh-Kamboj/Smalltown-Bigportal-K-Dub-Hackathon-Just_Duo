@@ -7,6 +7,7 @@ import { requireRole } from '../../platform/http';
 import { getQueueType, queueTypeLabels } from '../../platform/queue';
 import { currentValue } from '../businesses/edit';
 import { businesses, changeLog, reviewQueue, users } from '../db/schema';
+import { blockForSpam, unblock } from '../abuse/block';
 
 /** Every route here is refused unless the signed-in person is an admin. Checked on the server. */
 export async function adminRoutes(app: FastifyInstance) {
@@ -149,6 +150,30 @@ export async function adminRoutes(app: FastifyInstance) {
     const [row] = await db.select({ id: businesses.id }).from(businesses).where(and(eq(businesses.id, id), isNull(businesses.deletedAt)));
     if (!row) throw Object.assign(new Error('Business not found'), { statusCode: 404 });
     await applyChange({ entityType: 'business', entityId: id, actor: { id: req.user!.id, role: 'admin' }, source: 'admin_edit', reason, change: () => null });
+    return { ok: true };
+  });
+
+  // Spam: block the person who sent this item and take all their waiting requests out of the queue.
+  app.post('/api/admin/queue/:id/spam', admin, async (req) => {
+    const { id } = z.object({ id: z.string().uuid() }).parse(req.params);
+    const { reason } = z.object({ reason: z.string().trim().max(500).optional() }).parse(req.body ?? {});
+    const [item] = await db.select({ submittedBy: reviewQueue.submittedBy }).from(reviewQueue).where(eq(reviewQueue.id, id));
+    if (!item) throw Object.assign(new Error('Item not found'), { statusCode: 404 });
+    if (!item.submittedBy) throw Object.assign(new Error('Nobody is attached to this item'), { statusCode: 409 });
+    const { removed } = await blockForSpam(item.submittedBy, { id: req.user!.id, role: 'admin' }, reason || 'An admin marked their requests as spam');
+    return { ok: true, removed };
+  });
+
+  // People blocked for spam. Only names are shown, never email addresses.
+  app.get('/api/admin/blocked', admin, async () => {
+    const rows = await db.select({ id: users.id, name: users.displayName }).from(users).where(eq(users.accountStatus, 'blocked')).orderBy(users.displayName);
+    return { people: rows };
+  });
+
+  app.post('/api/admin/blocked/:id/unblock', admin, async (req) => {
+    const { id } = z.object({ id: z.string().uuid() }).parse(req.params);
+    const { reason } = z.object({ reason: z.string().trim().max(500).optional() }).parse(req.body ?? {});
+    await unblock(id, { id: req.user!.id, role: 'admin' }, reason || 'An admin unblocked this account');
     return { ok: true };
   });
 }

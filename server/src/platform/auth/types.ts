@@ -30,6 +30,8 @@ export interface AuthedUser {
   role: 'resident' | 'admin';
   /** What the person said about themselves: year_round, seasonal, nearby or visitor. Null if never said. */
   residentType: string | null;
+  /** Blocked for spam: can sign in and read, but every request that sends something is refused. */
+  blocked: boolean;
 }
 
 export class AuthError extends Error {

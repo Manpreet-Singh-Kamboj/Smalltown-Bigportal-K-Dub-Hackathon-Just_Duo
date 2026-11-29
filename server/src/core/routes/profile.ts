@@ -50,9 +50,12 @@ export async function profileRoutes(app: FastifyInstance) {
         change: () => ({ displayName: input.displayName }),
       });
     }
+    // Keep what the form doesn't edit (like when they accepted the privacy policy).
+    const [row] = await db.select({ profile: users.profile }).from(users).where(eq(users.id, user.id));
+    const kept = (row?.profile as Record<string, unknown> | null) ?? {};
     await db
       .update(users)
-      .set({ bio: input.bio || null, profile: { resident_type: input.residentType, neighbourhood: input.neighbourhood } })
+      .set({ bio: input.bio || null, profile: { ...kept, resident_type: input.residentType, neighbourhood: input.neighbourhood } })
       .where(eq(users.id, user.id));
     return mine(user.id);
   });

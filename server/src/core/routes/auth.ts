@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { AuthError } from '../../platform/auth/types';
 import { login, logout, register, requestPasswordReset, resetPassword } from '../../platform/auth/auth';
 import { SESSION_COOKIE } from '../../platform/http';
+import { captchaConfig, verifyHuman } from '../../platform/captcha/captcha';
 import { isProd, optional } from '../../config';
 
 const credentials = z.object({
@@ -10,7 +11,13 @@ const credentials = z.object({
   password: z.string().min(8).max(200),
 });
 export const RESIDENT_TYPES = ['year_round', 'seasonal', 'nearby', 'visitor'] as const;
-const registration = credentials.extend({ displayName: z.string().trim().min(1).max(80), residentType: z.enum(RESIDENT_TYPES).optional() });
+const registration = credentials.extend({
+  displayName: z.string().trim().min(1).max(80),
+  residentType: z.enum(RESIDENT_TYPES).optional(),
+  // A checkbox sends "on". The policy text itself is still to be written (see /privacy).
+  acceptPrivacy: z.union([z.literal(true), z.literal('on')], { errorMap: () => ({ message: 'Please accept the privacy policy to create an account' }) }),
+  captchaToken: z.string().max(4000).optional(),
+});
 
 // One-click demo accounts from data/seed/users.json. They are created by the seed script.
 const DEMO: Record<string, string> = {
@@ -41,9 +48,15 @@ function setSession(reply: FastifyReply, token: string, expiresIn: number) {
 }
 
 export async function authRoutes(app: FastifyInstance) {
+  // What the sign-up page needs to show the "verify you are human" widget (null when it is off).
+  app.get('/api/auth/config', async () => ({ captcha: captchaConfig() }));
+
   app.post('/api/auth/register', async (req, reply) => {
     const body = registration.parse(req.body);
-    await register(body.email, body.password, body.displayName, body.residentType ?? null);
+    if (!(await verifyHuman(body.captchaToken, req.ip))) throw new AuthError('Please complete the "verify you are human" check and try again', 400);
+    const profile: Record<string, unknown> = { privacy_accepted_at: new Date().toISOString() };
+    if (body.residentType) profile.resident_type = body.residentType;
+    await register(body.email, body.password, body.displayName, profile);
     const session = await login(body.email, body.password);
     setSession(reply, session.token, session.expiresIn);
     return { user: session.user };

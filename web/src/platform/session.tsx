@@ -7,6 +7,8 @@ export interface SessionUser {
   displayName: string;
   role: 'resident' | 'admin';
   residentType: string | null;
+  /** Blocked for spam: can read, but the server refuses anything they send. */
+  blocked?: boolean;
 }
 
 interface SessionState {

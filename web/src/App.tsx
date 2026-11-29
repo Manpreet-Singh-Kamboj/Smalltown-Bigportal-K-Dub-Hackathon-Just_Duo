@@ -10,6 +10,7 @@ import { Groups } from './core/Community';
 import { ProfilePage } from './core/Profile';
 import { BoardFlyer, BusinessPoster } from './core/Print';
 import { ForgotPassword, ResetPassword } from './core/PasswordReset';
+import { Privacy } from './core/Privacy';
 // Rarely used pages load only when visited, so the first page stays small on a slow connection.
 const Admin = lazy(() => import('./core/Admin').then((m) => ({ default: m.Admin })));
 const AiHelp = lazy(() => import('./core/AiHelp').then((m) => ({ default: m.AiHelp })));
@@ -102,6 +103,7 @@ export function App() {
           <Route path="/login" element={<Login />} />
           <Route path="/forgot-password" element={<ForgotPassword />} />
           <Route path="/reset-password" element={<ResetPassword />} />
+          <Route path="/privacy" element={<Privacy />} />
           <Route path="/business/:id" element={<BusinessPage />} />
           <Route path="/my-business" element={<MyBusiness />} />
           <Route path="/admin" element={<Admin />} />
@@ -130,6 +132,7 @@ export function App() {
           {modules.flatMap((m) => m.nav).map((n) => <Link key={n.to} to={n.to}>{n.label}</Link>)}
           {user ? <Link to="/profile">My profile</Link> : <SignInLink>Sign in</SignInLink>}
           <Link to="/ai">Use Fergie with AI tools</Link>
+          <Link to="/privacy">Privacy policy</Link>
         </nav>
         <p>Fergie is a fictional town. This portal runs on its own domain and sends people to local businesses, not away from them.</p>
       </footer>
