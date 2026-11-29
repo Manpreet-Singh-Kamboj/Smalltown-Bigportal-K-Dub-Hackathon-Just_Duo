@@ -96,6 +96,14 @@ export const activityEvents = pgTable(
   (t) => [index('activity_entity').on(t.entityType, t.entityId, t.createdAt)],
 );
 
+// Site-wide settings an admin can change (for example the home page layout). One row per setting.
+// Written only through applyChange(), so every change is logged and can be rolled back.
+export const siteSettings = pgTable('site_settings', {
+  key: text('key').primaryKey(),
+  data: jsonb('data').notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+});
+
 export const categories = pgTable('categories', {
   id: text('id').primaryKey(),
   name: text('name').notNull(),

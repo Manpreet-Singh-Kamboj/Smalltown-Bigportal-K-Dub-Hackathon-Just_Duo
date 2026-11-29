@@ -66,7 +66,7 @@ python3 data/check_data.py  # data checks (0 flags)
 
 Switch modules with `ENABLED_MODULES` in `.env`: `*` for all, a comma list (for example `weekend-events,owner-weekly`), or an empty value for none.
 Deploying: a `Dockerfile` and `render.yaml` are included. It is one Node service that serves both the API and the built React app. Set the secrets in the host's dashboard, and set `PUBLIC_BASE_URL` to the live address (QR codes, the sitemap and structured data use it). In `npm run dev`, Vite forwards `/api`, `/mcp`, `/llms.txt`, `/robots.txt` and `/sitemap.xml` to the server on :3000.
-Tests: `npm test` runs 60 tests, including an architecture test (vendor packages only in `provider.ts`), module on/off checks, opening-hours logic, business structured data, and the bounty features (MCP tools are read-only and leak no owner details, QR codes only for our own pages, sitemap and robots).
+Tests: `npm test` runs 64 tests, including an architecture test (vendor packages only in `provider.ts`), module on/off checks, opening-hours logic, business structured data, and the bounty features (MCP tools are read-only and leak no owner details, QR codes only for our own pages, sitemap and robots).
 
 ---
 
@@ -242,3 +242,10 @@ Cursor with an AI coding assistant wrote most of the code, under a rules file we
 - **Dates.** A flyer can have a start and end date (Toronto time). The server only sends visitors the flyers running today; the owner and admins see all of them.
 - **Not payments.** Prices on a menu are plain text the owner types. There is no checkout, order or payment.
 - **Not built:** photos inside a flyer, and free-form placement of elements (templates only, by choice).
+
+## Home page layout editor (decisions)
+- **What it does.** An admin can drag the home page sections into any order and hide the ones a town does not want (Admin, "Home page layout"). Admins also see a small bar on the home page that links to the editor. Every section can move, including the welcome banner, but at least one must stay visible. There is a "Reset to the default layout" button with a confirmation.
+- **Checks and history.** Reading the layout is public. Changing it is admin-only and checked on the server. The layout is saved through `applyChange()` into a small `site_settings` table, so each change is in the change history and an admin can roll it back. Reset is also a logged change.
+- **Modules.** Sections that modules add (for example "this weekend") are moved or hidden together as one block called "Sections from switched-on modules"; we did not make each module section movable on its own. If every module is off, that block is empty.
+- **New sections** added to the site after a layout was saved appear at the end, shown.
+

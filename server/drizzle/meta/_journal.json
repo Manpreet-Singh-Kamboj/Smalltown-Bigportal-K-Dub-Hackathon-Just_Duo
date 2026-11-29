@@ -29,6 +29,13 @@
       "when": 1795904756436,
       "tag": "0003_redundant_cassandra_nova",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1795910432626,
+      "tag": "0004_faulty_lizard",
+      "breakpoints": true
     }
   ]
 }

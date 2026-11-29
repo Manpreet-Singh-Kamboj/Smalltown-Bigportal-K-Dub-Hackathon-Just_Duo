@@ -616,3 +616,13 @@ button.on { background: var(--accent); color: var(--ink); }
 .flyer-first .flyer-items li { padding: .45rem 0; }
 .flyer-first .flyer-foot, .flyer-first .flyer-dates { margin-left: 2rem; margin-right: 2rem; }
 .flyer-first .flyer-from { padding: .7rem 2rem; font-size: 1.3rem; }
+
+/* Home layout editor and the admin bar on the home page */
+.admin-bar { margin: 0; padding: .6rem 1.1rem; background: var(--accent); border-bottom: var(--border); text-align: center; max-width: none; }
+.wide-group { max-width: 72rem; margin: 0 auto; padding: 0 1.1rem 2rem; }
+.layout-list li { display: grid; grid-template-columns: auto 1fr auto auto auto; gap: .6rem; align-items: center; padding: .5rem .8rem; border: var(--border); border-radius: 8px; margin-bottom: .5rem; background: var(--paper); cursor: grab; }
+.layout-list li.dragging { opacity: .4; }
+.layout-list li.over { outline: 3px dashed var(--primary); outline-offset: 2px; }
+.layout-list li.is-hidden .layout-name { color: var(--muted); text-decoration: line-through; }
+.layout-show { display: inline-flex; gap: .4rem; align-items: center; min-height: 44px; font-weight: 700; }
+@media (max-width: 600px) { .layout-list li { grid-template-columns: 1fr auto; } .layout-list .grip { display: none; } }

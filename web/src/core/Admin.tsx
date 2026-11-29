@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api, ApiError, useSession } from '@web-platform';
 import { prettyDateTime } from './components';
+import { HomeLayoutEditor } from './HomeLayoutEditor';
 
 interface QueueItem {
   id: string;
@@ -54,7 +55,7 @@ const SOURCES: Record<string, string> = {
 
 export function Admin() {
   const { user } = useSession();
-  const [tab, setTab] = useState<'queue' | 'history'>('queue');
+  const [tab, setTab] = useState<'queue' | 'history' | 'layout'>(() => { const t = new URLSearchParams(window.location.search).get('tab'); return t === 'layout' || t === 'history' ? t : 'queue'; });
 
   useEffect(() => {
     document.title = 'Admin | Fergie';
@@ -74,8 +75,9 @@ export function Admin() {
       <div role="tablist" aria-label="Admin sections" className="tabs">
         <button role="tab" aria-selected={tab === 'queue'} className={tab === 'queue' ? '' : 'ghost'} onClick={() => setTab('queue')}>Review queue</button>
         <button role="tab" aria-selected={tab === 'history'} className={tab === 'history' ? '' : 'ghost'} onClick={() => setTab('history')}>Change history</button>
+        <button role="tab" aria-selected={tab === 'layout'} className={tab === 'layout' ? '' : 'ghost'} onClick={() => setTab('layout')}>Home page layout</button>
       </div>
-      {tab === 'queue' ? <Queue /> : <History />}
+      {tab === 'queue' ? <Queue /> : tab === 'history' ? <History /> : <HomeLayoutEditor />}
     </main>
   );
 }
@@ -282,7 +284,7 @@ function History() {
                 {prettyDateTime(e.createdAt)}, version {e.version}, {SOURCES[e.source] ?? e.source}
               </p>
               <h3>
-                <Link to={`/business/${e.entityId}`}>{e.entityId}</Link>: {e.fieldsChanged.filter((f) => f !== 'sources' && f !== 'last_updated').join(', ') || 'details'}
+                {e.entityType === 'business' ? <Link to={`/business/${e.entityId}`}>{e.entityId}</Link> : e.entityType === 'home_layout' ? <Link to="/">Home page layout</Link> : `${e.entityType} ${e.entityId}`}: {e.fieldsChanged.filter((f) => f !== 'sources' && f !== 'last_updated').join(', ') || 'details'}
               </h3>
               <p>
                 By {e.actor} ({e.actorRole}).{e.reason ? ` Reason: ${e.reason}.` : ''}
