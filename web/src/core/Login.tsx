@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { api, useSession } from '@web-platform';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { afterSignIn, api, useSession, type SessionUser } from '@web-platform';
 import { RESIDENT_TYPES } from './Profile';
 
 type Mode = 'login' | 'register';
@@ -8,6 +8,7 @@ type Mode = 'login' | 'register';
 export function Login() {
   const { refresh } = useSession();
   const navigate = useNavigate();
+  const [params] = useSearchParams();
   const [mode, setMode] = useState<Mode>('login');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -18,7 +19,9 @@ export function Login() {
     try {
       await api(path, { method: 'POST', body });
       await refresh();
-      navigate('/');
+      // Go back to the page they wanted, if their account can open it. Otherwise the home page.
+      const me = await api<{ user: SessionUser | null }>('/api/auth/session');
+      navigate(await afterSignIn(params.get('next'), me.user), { replace: true });
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Something went wrong');
     } finally {

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom';
-import { api, CookieBanner, useModules, useModulesReady, useSession } from '@web-platform';
+import { api, CookieBanner, useModules, useModulesReady, useSession, SignInLink } from '@web-platform';
 import { BusinessPage } from './core/BusinessPage';
 import { Directory } from './core/Directory';
 import { Home } from './core/Home';
@@ -56,7 +56,7 @@ export function App() {
                 <button className="ghost" onClick={() => void logout()}>Sign out</button>
               </>
             ) : (
-              <Link className="button small" to="/login">Sign in</Link>
+              <SignInLink className="button small">Sign in</SignInLink>
             )}
           </div>
         </div>

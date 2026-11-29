@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { api, ApiError, useSession } from '@web-platform';
+import { api, ApiError, useSession, SignInLink } from '@web-platform';
 import { prettyDateTime } from './components';
 import { HomeLayoutEditor } from './HomeLayoutEditor';
 
@@ -65,7 +65,7 @@ export function Admin() {
     return (
       <main>
         <h1>Admin</h1>
-        <p>This page is for town admins. <Link to="/login">Sign in</Link> with an admin account.</p>
+        <p>This page is for town admins. <SignInLink>Sign in</SignInLink> with an admin account.</p>
       </main>
     );
 

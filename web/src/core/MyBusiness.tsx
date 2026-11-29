@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { api, useSession } from '@web-platform';
+import { api, useSession, SignInLink } from '@web-platform';
 import { categoryLook, prettyDate } from './components';
 
 interface Mine {
@@ -29,7 +29,7 @@ export function MyBusiness() {
     return (
       <main>
         <h1>My business</h1>
-        <p><Link to="/login">Sign in</Link> to manage your business page.</p>
+        <p><SignInLink>Sign in</SignInLink> to manage your business page.</p>
       </main>
     );
   if (!mine) return <main aria-busy="true"><p>Loading...</p></main>;

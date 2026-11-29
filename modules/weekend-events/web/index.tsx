@@ -1,7 +1,7 @@
 // Modules may import ONLY from '@web-platform'.
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { api, ApiError, Slot, track, useSession, type ModuleWeb } from '@web-platform';
+import { api, ApiError, Slot, track, useSession, type ModuleWeb, SignInLink } from '@web-platform';
 import './events.css';
 
 const TZ = 'America/Toronto';
@@ -244,7 +244,7 @@ function EventPage() {
               </div>
             </>
           ) : (
-            <p><Link to="/login">Sign in</Link> to say you are going.</p>
+            <p><SignInLink>Sign in</SignInLink> to say you are going.</p>
           )}
           {msg ? <p role="status">{msg}</p> : null}
         </section>
@@ -265,7 +265,7 @@ function Suggest() {
   const [done, setDone] = useState(false);
   useEffect(() => { document.title = 'Suggest an event | Fergie'; }, []);
 
-  if (!user) return <main><h1>Suggest an event</h1><p><Link to="/login">Sign in</Link> to suggest an event.</p></main>;
+  if (!user) return <main><h1>Suggest an event</h1><p><SignInLink>Sign in</SignInLink> to suggest an event.</p></main>;
   if (done)
     return (
       <main>

@@ -249,3 +249,8 @@ Cursor with an AI coding assistant wrote most of the code, under a rules file we
 - **Modules.** Sections that modules add (for example "this weekend") are moved or hidden together as one block called "Sections from switched-on modules"; we did not make each module section movable on its own. If every module is off, that block is empty.
 - **New sections** added to the site after a layout was saved appear at the end, shown.
 
+## Sign in, then come back (decisions)
+- Every "Sign in" link carries the page the person was on as `?next=<path>`, and after signing in (or creating an account) they go back to it. The address is only used if it is a page on this site: other sites, `//host`, backslashes and the login page itself are ignored and the person lands on the home page.
+- If their account cannot open that page, they go to the home page instead: `/admin` needs an admin, `/board/new` needs someone who is not marked as a visitor, `/my-week` needs a verified business, and `/my-business` needs a business or a claim.
+- These rules only decide where to send people. The server still checks every request, so a wrong guess shows a normal "not allowed" page and gives no extra access.
+

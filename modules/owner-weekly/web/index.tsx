@@ -1,7 +1,7 @@
 // Modules may import ONLY from '@web-platform'.
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { api, ApiError, useSession, type ModuleWeb } from '@web-platform';
+import { api, ApiError, useSession, type ModuleWeb, SignInLink } from '@web-platform';
 import './week.css';
 
 interface Group { label: string; count: number | null }
@@ -52,7 +52,7 @@ function Choose() {
       if (d.businesses.length === 1) navigate(`/my-week/${d.businesses[0].id}`, { replace: true });
     });
   }, [user, navigate]);
-  if (!user) return <main><h1>My week</h1><p><Link to="/login">Sign in</Link> as a business owner to see your week.</p></main>;
+  if (!user) return <main><h1>My week</h1><p><SignInLink>Sign in</SignInLink> as a business owner to see your week.</p></main>;
   if (!list) return <main><p>Loading...</p></main>;
   return (
     <main>
@@ -86,7 +86,7 @@ function MyWeek() {
     }
   }
 
-  if (!user) return <main><h1>My week</h1><p><Link to="/login">Sign in</Link> as a business owner.</p></main>;
+  if (!user) return <main><h1>My week</h1><p><SignInLink>Sign in</SignInLink> as a business owner.</p></main>;
   if (error) return <main><h1>My week</h1><p role="alert">{error}</p></main>;
   if (!w) return <main><p>Loading...</p></main>;
   const t = w.traffic;

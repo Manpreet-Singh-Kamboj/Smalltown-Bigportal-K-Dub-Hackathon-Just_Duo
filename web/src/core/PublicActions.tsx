@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
-import { api, apiUpload, ApiError, useSession } from '@web-platform';
+import { api, apiUpload, ApiError, useSession, SignInLink } from '@web-platform';
 import type { BusinessDetail } from './types';
 
 /** What a signed-in resident can do on a page they don't run: claim it, suggest a change, offer a photo. */
@@ -13,7 +13,7 @@ export function PublicActions({ business: b, myClaim, onChanged }: { business: B
     return (
       <section aria-labelledby="help-h" className="help-box">
         <h2 id="help-h">Is this your business, or is something wrong?</h2>
-        <p><Link to="/login">Sign in</Link> to claim this business, suggest a change or offer a photo. It's free.</p>
+        <p><SignInLink>Sign in</SignInLink> to claim this business, suggest a change or offer a photo. It's free.</p>
       </section>
     );
 

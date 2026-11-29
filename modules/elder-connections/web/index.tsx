@@ -1,7 +1,7 @@
 // Modules may import ONLY from '@web-platform'.
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, Navigate, useLocation, useParams, useSearchParams } from 'react-router-dom';
-import { api, ApiError, track, useSession, type ModuleWeb } from '@web-platform';
+import { api, ApiError, track, useSession, type ModuleWeb, SignInLink } from '@web-platform';
 import './elders.css';
 
 const API = '/api/m/elder-connections';
@@ -164,7 +164,7 @@ function ExperiencePage() {
       <p className="ec-note">{d.meetNote}</p>
 
       <h2>Pick a day</h2>
-      {user ? <p><label>How many people are coming? <select value={party} onChange={(ev) => setParty(Number(ev.target.value))}>{[1, 2, 3, 4].map((n) => <option key={n} value={n}>{n}</option>)}</select></label></p> : <p><Link to="/login">Sign in</Link> to reserve a place.</p>}
+      {user ? <p><label>How many people are coming? <select value={party} onChange={(ev) => setParty(Number(ev.target.value))}>{[1, 2, 3, 4].map((n) => <option key={n} value={n}>{n}</option>)}</select></label></p> : <p><SignInLink>Sign in</SignInLink> to reserve a place.</p>}
       <ul className="ec-sessions">
         {e.sessions.map((s) => (
           <li key={s.id} className="ec-session">
@@ -220,7 +220,7 @@ function OfferPage() {
       <p>{o.about}</p>
       <dl><dt>When</dt><dd>{o.availability}</dd>{o.neighbourhood ? <><dt>Where</dt><dd>{o.neighbourhood.replace('-', ' ')}</dd></> : null}</dl>
       <p className="ec-note">{o.meet} We only show first names. Nobody sees your contact details unless you choose to share them in person.</p>
-      {d.isMine ? <p>This is your profile.</p> : !user ? <p><Link to="/login">Sign in</Link> to say hello.</p> : d.myIntro ? <p role="status">You asked {o.name}: {d.myIntro === 'pending' ? 'waiting for a reply.' : d.myIntro === 'accepted' ? 'they would be glad to talk. Arrange a time in a public place.' : 'they are not able to this time. Thank you for asking.'}</p> : (
+      {d.isMine ? <p>This is your profile.</p> : !user ? <p><SignInLink>Sign in</SignInLink> to say hello.</p> : d.myIntro ? <p role="status">You asked {o.name}: {d.myIntro === 'pending' ? 'waiting for a reply.' : d.myIntro === 'accepted' ? 'they would be glad to talk. Arrange a time in a public place.' : 'they are not able to this time. Thank you for asking.'}</p> : (
         <form onSubmit={hello} className="stack">
           <label>Say hello and what you would like to learn<textarea name="message" required minLength={10} maxLength={400} rows={4} /></label>
           <button type="submit">Send</button>
@@ -303,7 +303,7 @@ function MePage() {
   const [msg, setMsg] = useState('');
   const load = useCallback(() => { api<Mine>(`${API}/mine`).then(setM); }, []);
   useEffect(() => { document.title = 'My Community Connections'; if (user) load(); }, [user, load]);
-  if (!user) return <main><h1>My page</h1><p><Link to="/login">Sign in</Link> to see your plans.</p></main>;
+  if (!user) return <main><h1>My page</h1><p><SignInLink>Sign in</SignInLink> to see your plans.</p></main>;
   if (!m) return <main><p>Loading...</p></main>;
   const decide = async (id: string, decision: 'accepted' | 'declined') => { await api(`${API}/intros/${id}/decide`, { method: 'POST', body: { decision } }); load(); };
   return (
@@ -348,7 +348,7 @@ function BecomeHost() {
   const [done, setDone] = useState(false);
   const [error, setError] = useState('');
   useEffect(() => { document.title = 'Become a host | Community Connections'; if (user) api<{ businesses: { id: string; name: string }[] }>('/api/me/businesses').then((d) => setMine(d.businesses)).catch(() => undefined); }, [user]);
-  if (!user) return <Simple title="Become a host"><p><Link to="/login">Sign in</Link> to apply.</p></Simple>;
+  if (!user) return <Simple title="Become a host"><p><SignInLink>Sign in</SignInLink> to apply.</p></Simple>;
   if (done) return <Simple title="Thank you"><p>An admin will look at your application. Once approved you can add experiences from <Link to="/community-connections/me">your page</Link>.</p></Simple>;
   async function submit(ev: FormEvent<HTMLFormElement>) {
     ev.preventDefault();
@@ -382,7 +382,7 @@ function OfferForm() {
   const [done, setDone] = useState(false);
   const [error, setError] = useState('');
   useEffect(() => { document.title = 'Offer to mentor | Community Connections'; }, []);
-  if (!user) return <Simple title="Offer to mentor"><p><Link to="/login">Sign in</Link> to write your profile.</p></Simple>;
+  if (!user) return <Simple title="Offer to mentor"><p><SignInLink>Sign in</SignInLink> to write your profile.</p></Simple>;
   if (done) return <Simple title="Thank you"><p>An admin will read your profile before it shows. Only your first name and last initial are public.</p></Simple>;
   async function submit(ev: FormEvent<HTMLFormElement>) {
     ev.preventDefault();

@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
-import { api, ApiError, useSession } from '@web-platform';
+import { api, ApiError, useSession, SignInLink } from '@web-platform';
 import { prettyDate, prettyPlace } from './components';
 
 export const RESIDENT_TYPES: Record<string, string> = {
@@ -66,7 +66,7 @@ export function ProfilePage() {
     return (
       <main>
         <h1>My profile</h1>
-        <p><Link to="/login">Sign in</Link> to see your profile.</p>
+        <p><SignInLink>Sign in</SignInLink> to see your profile.</p>
       </main>
     );
   if (!p) return <main aria-busy="true"><p>Loading...</p></main>;

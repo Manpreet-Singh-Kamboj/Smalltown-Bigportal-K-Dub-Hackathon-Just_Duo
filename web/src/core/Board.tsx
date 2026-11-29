@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { api, ApiError, track, useSession } from '@web-platform';
+import { api, ApiError, track, useSession, SignInLink } from '@web-platform';
 import { LoadMore } from './LoadMore';
 import { prettyDate, prettyDateTime, prettyPlace } from './components';
 
@@ -41,7 +41,7 @@ export function MembersOnly({ children }: { children: ReactNode }) {
       <main>
         <h1>Write a post</h1>
         <p className="lead">Only signed-in residents can post to the community board. Everyone can read it. <Link to="/board">Back to the board</Link>.</p>
-        <p><Link className="button" to="/login">Sign in</Link></p>
+        <p><SignInLink className="button">Sign in</SignInLink></p>
       </main>
     );
   }
@@ -99,7 +99,7 @@ export function Board() {
       <h1>Community board</h1>
       <p className="lead">Lost dogs, road closures, things you need and things you can offer. Posts are checked by an admin before they appear.</p>
       <p>
-        {!user ? <><Link to="/login">Sign in</Link> to write a post or reply.</> : user.residentType === 'visitor' ? <>Your profile says you are visiting, so you can read the board but not post. <Link to="/profile">Change my profile</Link></> : <Link className="button" to="/board/new">Write a post</Link>}
+        {!user ? <><SignInLink>Sign in</SignInLink> to write a post or reply.</> : user.residentType === 'visitor' ? <>Your profile says you are visiting, so you can read the board but not post. <Link to="/profile">Change my profile</Link></> : <Link className="button" to="/board/new">Write a post</Link>}
       </p>
 
       {mine.length > 0 && (
@@ -191,7 +191,7 @@ export function BoardNew() {
     return (
       <main>
         <h1>Write a post</h1>
-        <p><Link to="/login">Sign in</Link> to post on the community board.</p>
+        <p><SignInLink>Sign in</SignInLink> to post on the community board.</p>
       </main>
     );
 
@@ -465,7 +465,7 @@ export function BoardPost() {
           <h2 id="replies-h">{replies.length} repl{replies.length === 1 ? 'y' : 'ies'}</h2>
           <p role="status" aria-live="polite">{message}</p>
           {top.length > 0 ? <ul className="replies">{top.map(renderReply)}</ul> : <p>No replies yet.</p>}
-          {!user ? <p><Link to="/login">Sign in</Link> to reply.</p> : user.residentType === 'visitor' ? <p>Your profile says you are visiting, so you cannot reply. <Link to="/profile">Change my profile</Link></p> : <ReplyForm parent={null} onSubmit={reply} />}
+          {!user ? <p><SignInLink>Sign in</SignInLink> to reply.</p> : user.residentType === 'visitor' ? <p>Your profile says you are visiting, so you cannot reply. <Link to="/profile">Change my profile</Link></p> : <ReplyForm parent={null} onSubmit={reply} />}
         </section>
       )}
     </main>
