@@ -689,3 +689,4 @@ button { -webkit-appearance: none; appearance: none; }
 .ec-band .sk-bar, .ec-band .sk::after { height: 1em; }
 .offline-banner { margin: 0; padding: .7rem 1rem; background: var(--warn-bg); color: var(--ink); border-bottom: 2px solid var(--ink); text-align: center; }
 .human-check { min-height: 90px; }
+.install-app { margin: 0 auto 1rem; }

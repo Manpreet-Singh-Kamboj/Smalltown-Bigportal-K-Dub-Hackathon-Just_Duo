@@ -11,6 +11,7 @@ import { ProfilePage } from './core/Profile';
 import { BoardFlyer, BusinessPoster } from './core/Print';
 import { ForgotPassword, ResetPassword } from './core/PasswordReset';
 import { Privacy } from './core/Privacy';
+import { InstallApp } from './core/InstallApp';
 // Rarely used pages load only when visited, so the first page stays small on a slow connection.
 const Admin = lazy(() => import('./core/Admin').then((m) => ({ default: m.Admin })));
 const AiHelp = lazy(() => import('./core/AiHelp').then((m) => ({ default: m.AiHelp })));
@@ -134,6 +135,7 @@ export function App() {
           <Link to="/ai">Use Fergie with AI tools</Link>
           <Link to="/privacy">Privacy policy</Link>
         </nav>
+        <InstallApp />
         <p>Fergie is a fictional town. This portal runs on its own domain and sends people to local businesses, not away from them.</p>
       </footer>
       <CookieBanner />
