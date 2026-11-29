@@ -690,3 +690,11 @@ button { -webkit-appearance: none; appearance: none; }
 .offline-banner { margin: 0; padding: .7rem 1rem; background: var(--warn-bg); color: var(--ink); border-bottom: 2px solid var(--ink); text-align: center; }
 .human-check { min-height: 90px; }
 .install-app { margin: 0 auto 1rem; }
+
+/* Phones with a notch or Dynamic Island (and the iOS / Android app, which fills the whole screen):
+   the sticky header reaches up behind the clock and battery, so that strip is always solid and
+   the page never shows through it while scrolling. env() is 0 on screens without a notch. */
+.site-header { padding-top: calc(.5rem + env(safe-area-inset-top, 0px)); }
+/* Landscape on a notched phone: keep text out from under the notch. The cookie notice clears the home bar. */
+body { padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-area-inset-right, 0px); }
+.consent { bottom: calc(1rem + env(safe-area-inset-bottom, 0px)); }
