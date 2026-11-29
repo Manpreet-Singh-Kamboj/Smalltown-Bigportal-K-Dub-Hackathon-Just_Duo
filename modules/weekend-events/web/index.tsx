@@ -130,8 +130,6 @@ function Hub() {
         <li><button type="button" className="chip" aria-pressed={free} onClick={() => set('free', free ? '' : '1')}>Free only</button></li>
       </ul>
 
-      <Slot name="things-to-do-top" />
-
       {user && plans.length ? (
         <section aria-labelledby="my-plans">
           <h2 id="my-plans">Your plans</h2>
@@ -165,6 +163,9 @@ function Hub() {
       ) : null}
 
       {!all ? <SkeletonEvents /> : <List events={all} empty={scope === 'weekend' ? 'Nothing listed for this weekend with those filters. Try "Coming up".' : 'Nothing listed with those filters.'} />}
+
+      {/* Below the list on purpose: the filters above apply to events, not to what other modules add here. */}
+      <Slot name="things-to-do-bottom" />
     </main>
   );
 }

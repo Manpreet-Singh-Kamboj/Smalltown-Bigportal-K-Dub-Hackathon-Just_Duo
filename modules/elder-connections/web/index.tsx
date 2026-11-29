@@ -460,7 +460,7 @@ const mod: ModuleWeb = {
   ],
   nav: [{ label: 'Community Connections', to: '/community-connections' }],
   slots: {
-    'things-to-do-top': () => <HomeStrip />,
+    'things-to-do-bottom': () => <HomeStrip />,
     'business-page-sidebar': (props) => <VisitHere businessId={props.businessId as string | undefined} />,
   },
 };
