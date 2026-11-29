@@ -46,20 +46,20 @@ export function ForgotPassword() {
 
 /** Step 2: the emailed link brings people here with a one-time token in the address. */
 export function ResetPassword() {
-  const [token, setToken] = useState<string | null>(null);
-  const [problem, setProblem] = useState('');
+  // The reset token arrives after the "#". Read it while the page is first drawn, then take it out of the address bar.
+  const [{ token, problem }] = useState(() => {
+    const params = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+    const t = params.get('access_token');
+    if (params.get('error') || !t) return { token: null, problem: params.get('error_description')?.replace(/\+/g, ' ') || 'This page needs the link from your email.' };
+    return { token: t, problem: '' };
+  });
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
 
   useEffect(() => {
     document.title = 'Choose a new password | Fergie';
-    // The reset token arrives after the "#". Read it once, then take it out of the address bar.
-    const params = new URLSearchParams(window.location.hash.replace(/^#/, ''));
-    const t = params.get('access_token');
-    if (params.get('error') || !t) setProblem(params.get('error_description')?.replace(/\+/g, ' ') || 'This page needs the link from your email.');
-    else setToken(t);
-    window.history.replaceState(null, '', window.location.pathname);
+    if (window.location.hash) window.history.replaceState(null, '', window.location.pathname);
   }, []);
 
   async function submit(e: FormEvent<HTMLFormElement>) {

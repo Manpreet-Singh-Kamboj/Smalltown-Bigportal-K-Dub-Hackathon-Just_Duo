@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { Link, NavLink, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { api, CookieBanner, useModules, useModulesReady, useSession, SignInLink } from '@web-platform';
 import { BusinessPage } from './core/BusinessPage';
 import { Directory } from './core/Directory';
@@ -21,6 +21,13 @@ export function App() {
   const { user, logout } = useSession();
   const [menuOpen, setMenuOpen] = useState(false);
   const location = useLocation();
+  const navigate = useNavigate();
+  // If the email link lands on any other page (the mail provider falls back to the site's home address),
+  // pass the reset token on to the page that handles it.
+  useEffect(() => {
+    const hash = window.location.hash;
+    if (location.pathname !== '/reset-password' && /[#&]access_token=/.test(hash) && /[#&]type=recovery(&|$)/.test(hash)) navigate(`/reset-password${hash}`, { replace: true });
+  }, [location.pathname, navigate]);
   // Show "My business" only to people who run a page or are waiting on a claim.
   const [runsBusiness, setRunsBusiness] = useState(false);
   useEffect(() => {
