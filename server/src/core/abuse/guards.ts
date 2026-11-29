@@ -44,7 +44,7 @@ setInterval(() => {
   for (const [k, h] of hits) if (h.resetAt <= now) hits.delete(k);
 }, MINUTE).unref();
 
-export const SPAM_LIMIT = 10;
+export const SPAM_LIMIT = 35;
 const BLOCKED_MESSAGE = 'Your account has been blocked from sending requests because too many were sent. You can still read the site. Please contact the town office if this is a mistake.';
 
 const isWrite = (req: FastifyRequest) => req.method !== 'GET' && req.method !== 'HEAD' && req.method !== 'OPTIONS';

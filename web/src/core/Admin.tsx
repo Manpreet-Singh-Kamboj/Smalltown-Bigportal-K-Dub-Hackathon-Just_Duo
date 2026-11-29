@@ -282,7 +282,7 @@ function Blocked() {
   return (
     <section aria-labelledby="blocked-h">
       <h2 id="blocked-h">Blocked accounts</h2>
-      <p>These people can sign in and read the site, but can't send anything. Someone is blocked automatically after sending 10 review requests in an hour, or when an admin marks their request as spam.</p>
+      <p>These people can sign in and read the site, but can't send anything. Someone is blocked automatically after sending 35 review requests in an hour, or when an admin marks their request as spam.</p>
       <p role="status" aria-live="polite">{message}</p>
       {!people ? <SkeletonLines count={3} /> : people.length === 0 ? <p>Nobody is blocked.</p> : (
         <ul className="notice-list">
