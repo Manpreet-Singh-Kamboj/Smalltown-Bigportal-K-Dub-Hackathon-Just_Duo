@@ -154,6 +154,11 @@ Risks we thought about:
   Both use the same Fergie icon, a blocky "F" on Fergie green, which we drew from plain shapes (no AI, no outside artwork). We have run the iPhone app on an iPhone. The Android app is set up but we haven't run it on an Android phone/simulator yet.
 - **Images.** Verified owners and admins can upload a logo and up to 12 photos (JPEG, PNG or WebP, up to 5 MB, checked on the server) and drag them into order. Uploads from anyone else wait in the queue.
 
+**Structured data, checked on the live site (29 Nov 2026).** We tested https://fergie-portal.onrender.com/business/bannock-bakehouse:
+
+- Schema.org validator: 0 errors, 1 warning. The warning is that `dateModified` isn't a recognised property of `Bakery`. Screenshot: `submission/evidence/schema-org-validator.png`.
+- Google's Rich Results Test: 2 valid items (Local business and Organization), with non-critical issues. Screenshot: `submission/evidence/google-rich-results.png`.
+
 ## What's not done
 
 - Erasing a person's details from old changelog snapshots.
@@ -167,7 +172,6 @@ Risks we thought about:
 - A link from another page (for example a group's venue) shows "not found" while that business is taken down.
 - The board's three-reports auto-hide was only checked by reading the code, because the seed replies couldn't reach it.
 - The demo-login cookie is marked secure in production. When we ran the built app over plain http locally, the admin session didn't survive a reload. Please check the demo logins on the live URL.
-- Not validated: Google's Rich Results Test and the Schema.org validator, since they need a public URL.
 - Stretch modules (The new neighbour, Word of mouth) are not built.
 - The privacy policy text itself. Admins can now edit it, but nobody has written the real policy yet.
 - Protection against a large DDoS (see "Abuse and spam"). The automatic spam block and the claim limits were checked by reading the code and by type and unit tests, not by sending real spam through the live database.
