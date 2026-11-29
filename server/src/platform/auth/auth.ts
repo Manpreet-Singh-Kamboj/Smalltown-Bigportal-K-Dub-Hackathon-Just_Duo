@@ -97,3 +97,19 @@ async function findByExternalId(externalId: string) {
     .limit(1);
   return row ?? null;
 }
+
+/**
+ * "I forgot my password." Only people with an account here are sent a link, and the caller
+ * answers the same way either way, so nobody can use this to find out who has an account.
+ */
+export async function requestPasswordReset(email: string, redirectTo: string) {
+  const [user] = await getDb().select().from(users).where(eq(users.email, email)).limit(1);
+  if (!user || user.accountStatus !== 'active') return;
+  await provider.requestPasswordReset(email, redirectTo);
+}
+
+/** Sets a new password using the token from the reset link. */
+export async function resetPassword(token: string, newPassword: string) {
+  const { externalId } = await provider.resetPassword(token, newPassword);
+  if (!(await findByExternalId(externalId))) throw new AuthError('This account is not set up for the portal', 403);
+}

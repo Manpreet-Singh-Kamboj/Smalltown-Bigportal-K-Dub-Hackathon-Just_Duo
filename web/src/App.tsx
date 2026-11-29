@@ -11,6 +11,7 @@ import { Admin } from './core/Admin';
 import { ProfilePage } from './core/Profile';
 import { BoardFlyer, BusinessPoster } from './core/Print';
 import { AiHelp } from './core/AiHelp';
+import { ForgotPassword, ResetPassword } from './core/PasswordReset';
 import { FlyerPrint } from './core/Flyers';
 import { Board, BoardNew, BoardPost, MembersOnly } from './core/Board';
 
@@ -66,6 +67,8 @@ export function App() {
           <Route path="/" element={<Home />} />
           <Route path="/directory" element={<Directory />} />
           <Route path="/login" element={<Login />} />
+          <Route path="/forgot-password" element={<ForgotPassword />} />
+          <Route path="/reset-password" element={<ResetPassword />} />
           <Route path="/business/:id" element={<BusinessPage />} />
           <Route path="/my-business" element={<MyBusiness />} />
           <Route path="/admin" element={<Admin />} />

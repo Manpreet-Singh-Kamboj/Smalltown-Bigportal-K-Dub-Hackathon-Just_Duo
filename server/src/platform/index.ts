@@ -3,7 +3,7 @@
  * Core internals and other modules are off limits.
  */
 export { getDb, type Db } from './database';
-export { register, login, currentUser, logout } from './auth/auth';
+export { register, login, currentUser, logout, requestPasswordReset, resetPassword } from './auth/auth';
 export { AuthError, type AuthedUser } from './auth/types';
 export { requireRole, requireSignedIn, SESSION_COOKIE } from './http';
 export {

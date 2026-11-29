@@ -1,5 +1,5 @@
 // THE ONLY FILE THAT KNOWS WE USE SUPABASE FOR AUTH.
-// To move to Firebase or Cognito, rewrite these four functions so they return the same shapes.
+// To move to Firebase or Cognito, rewrite these functions so they return the same shapes.
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { required } from '../../config';
 import { AuthError, type AuthProvider } from './types';
@@ -48,6 +48,21 @@ export const provider: AuthProvider = {
     } catch {
       return null;
     }
+  },
+
+  // Supabase sends the reset email itself. This is the one place the site sends a real email,
+  // and it is Supabase Auth that sends it, not our messaging port.
+  async requestPasswordReset(email, redirectTo) {
+    const { error } = await anonClient().auth.resetPasswordForEmail(email, { redirectTo });
+    if (error) console.warn(`[auth] password reset request failed: ${error.message}`);
+  },
+
+  async resetPassword(token, newPassword) {
+    const identity = await this.verifyToken(token);
+    if (!identity) throw new AuthError('This reset link has expired or was already used. Ask for a new one.', 400);
+    const { error } = await adminClient().auth.admin.updateUserById(identity.externalId, { password: newPassword });
+    if (error) throw new AuthError(error.message, 400);
+    return { externalId: identity.externalId };
   },
 
   async signOut() {

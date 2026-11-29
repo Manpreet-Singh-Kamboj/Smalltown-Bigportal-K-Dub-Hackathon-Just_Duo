@@ -33,7 +33,7 @@ import { communityRoutes } from './core/routes/community';
 import { registerBusinessEntity } from './core/businesses/store';
 
 export async function buildApp() {
-  const app = Fastify({ logger: true, bodyLimit: 1024 * 1024 });
+  const app = Fastify({ logger: true, bodyLimit: 1024 * 1024, trustProxy: isProd() });
 
   await app.register(cookie);
   await app.register(multipart, { limits: { fileSize: 5 * 1024 * 1024, files: 1 } });

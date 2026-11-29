@@ -1,7 +1,7 @@
 import type { FastifyInstance, FastifyReply } from 'fastify';
 import { z } from 'zod';
 import { AuthError } from '../../platform/auth/types';
-import { login, logout, register } from '../../platform/auth/auth';
+import { login, logout, register, requestPasswordReset, resetPassword } from '../../platform/auth/auth';
 import { SESSION_COOKIE } from '../../platform/http';
 import { isProd, optional } from '../../config';
 
@@ -18,6 +18,17 @@ const DEMO: Record<string, string> = {
   resident: 'demo.resident@example.com',
   owner: 'demo.owner@example.com',
 };
+const DEMO_EMAILS = new Set(Object.values(DEMO));
+
+// A small limit on reset requests (per address and per visitor), so the form cannot be used to flood someone's inbox.
+const asked = new Map<string, number[]>();
+function tooMany(key: string, max: number) {
+  const hourAgo = Date.now() - 60 * 60 * 1000;
+  const recent = (asked.get(key) ?? []).filter((t) => t > hourAgo);
+  recent.push(Date.now());
+  asked.set(key, recent);
+  return recent.length > max;
+}
 
 function setSession(reply: FastifyReply, token: string, expiresIn: number) {
   reply.setCookie(SESSION_COOKIE, token, {
@@ -53,6 +64,23 @@ export async function authRoutes(app: FastifyInstance) {
     const session = await login(DEMO[role], password);
     setSession(reply, session.token, session.expiresIn);
     return { user: session.user };
+  });
+
+  // Forgot password. The answer is always the same, whether or not the email has an account.
+  app.post('/api/auth/forgot', async (req) => {
+    const { email } = z.object({ email: z.string().email().max(200).transform((e) => e.toLowerCase()) }).parse(req.body);
+    const sameAnswer = { ok: true, message: 'If that email has an account here, we have sent it a link to choose a new password. It can take a few minutes. Check your spam folder too.' };
+    // The demo accounts have fixed passwords for the one-click buttons, so they cannot be reset.
+    if (DEMO_EMAILS.has(email) || tooMany(`email:${email}`, 3) || tooMany(`ip:${req.ip}`, 10)) return sameAnswer;
+    await requestPasswordReset(email, `${optional('PUBLIC_BASE_URL', 'http://localhost:5173').replace(/\/$/, '')}/reset-password`).catch(() => {});
+    return sameAnswer;
+  });
+
+  // The page behind the emailed link sends the token it was given and a new password.
+  app.post('/api/auth/reset', async (req) => {
+    const { token, password } = z.object({ token: z.string().min(20).max(4000), password: z.string().min(8).max(200) }).parse(req.body);
+    await resetPassword(token, password);
+    return { ok: true };
   });
 
   app.get('/api/auth/session', async (req) => ({ user: req.user }));

@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { afterSignIn, api, useSession, type SessionUser } from '@web-platform';
 import { RESIDENT_TYPES } from './Profile';
 
@@ -59,6 +59,7 @@ export function Login() {
         </label>
         <button disabled={busy}>{mode === 'login' ? 'Sign in' : 'Sign up'}</button>
       </form>
+      {mode === 'login' && <p><Link to="/forgot-password">Forgot your password?</Link></p>}
       <button className="link" onClick={() => setMode(mode === 'login' ? 'register' : 'login')}>
         {mode === 'login' ? 'New here? Create an account' : 'Have an account? Sign in'}
       </button>

@@ -66,7 +66,7 @@ python3 data/check_data.py  # data checks (0 flags)
 
 Switch modules with `ENABLED_MODULES` in `.env`: `*` for all, a comma list (for example `weekend-events,owner-weekly`), or an empty value for none.
 Deploying: a `Dockerfile` and `render.yaml` are included. It is one Node service that serves both the API and the built React app. Set the secrets in the host's dashboard, and set `PUBLIC_BASE_URL` to the live address (QR codes, the sitemap and structured data use it). In `npm run dev`, Vite forwards `/api`, `/mcp`, `/llms.txt`, `/robots.txt` and `/sitemap.xml` to the server on :3000.
-Tests: `npm test` runs 64 tests, including an architecture test (vendor packages only in `provider.ts`), module on/off checks, opening-hours logic, business structured data, and the bounty features (MCP tools are read-only and leak no owner details, QR codes only for our own pages, sitemap and robots).
+Tests: `npm test` runs 70 tests, including an architecture test (vendor packages only in `provider.ts`), module on/off checks, opening-hours logic, business structured data, and the bounty features (MCP tools are read-only and leak no owner details, QR codes only for our own pages, sitemap and robots).
 
 ---
 
@@ -253,4 +253,10 @@ Cursor with an AI coding assistant wrote most of the code, under a rules file we
 - Every "Sign in" link carries the page the person was on as `?next=<path>`, and after signing in (or creating an account) they go back to it. The address is only used if it is a page on this site: other sites, `//host`, backslashes and the login page itself are ignored and the person lands on the home page.
 - If their account cannot open that page, they go to the home page instead: `/admin` needs an admin, `/board/new` needs someone who is not marked as a visitor, `/my-week` needs a verified business, and `/my-business` needs a business or a claim.
 - These rules only decide where to send people. The server still checks every request, so a wrong guess shows a normal "not allowed" page and gives no extra access.
+
+## Forgot password (decisions)
+- **How it works.** "Forgot your password?" on the sign-in page asks for an email. If that email has an account, Supabase Auth emails a link to `/reset-password`; that page lets the person choose a new password. The answer on screen is the same whether or not the email has an account, so the form cannot be used to find out who is signed up. Requests are limited (3 per address and 10 per visitor per hour).
+- **One exception to "we never send real email".** Our own messaging port still never sends email. The password-reset email is sent by Supabase Auth itself, and the app never sees the link. The Supabase calls are only in `server/platform/auth/provider.ts`, so another provider only needs to replace that file.
+- **Demo accounts cannot be reset.** Their passwords are fixed for the one-click buttons.
+- **Known tradeoff.** The reset link carries a short-lived Supabase token, and the new-password page uses that token as proof. It is read from the address once and removed from the address bar, but it is not a separate single-purpose token.
 

@@ -5,6 +5,10 @@ export interface AuthProvider {
   /** Returns the identity for a valid token, or null. Must never throw for a bad token. */
   verifyToken(token: string): Promise<ProviderIdentity | null>;
   signOut(token: string): Promise<void>;
+  /** Starts a password reset: the provider sends the person a link that opens `redirectTo` with a reset token. Must not reveal whether the email has an account. */
+  requestPasswordReset(email: string, redirectTo: string): Promise<void>;
+  /** Sets a new password for the person the reset token belongs to. Throws AuthError if the token is bad or expired. */
+  resetPassword(token: string, newPassword: string): Promise<{ externalId: string }>;
 }
 
 export interface ProviderIdentity {
