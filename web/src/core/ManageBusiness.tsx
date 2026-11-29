@@ -208,7 +208,7 @@ function PageSettings({ business: b, as, requested, onChanged }: { business: Bus
           <div className="help-box">
             <p>Give up <strong>{b.name}</strong>? You will lose the edit tools and anyone can claim the page again. The page itself stays on the site.</p>
             <div className="row">
-              <button type="button" className="danger" disabled={busy} onClick={() => void send('unclaim', {}, () => { onChanged(); navigate('/my-business'); })}>Yes, give it up</button>
+              <button type="button" className="danger" disabled={busy} onClick={() => void send('unclaim', {}, () => { onChanged(); window.dispatchEvent(new Event('business-roles-changed')); navigate('/my-business'); })}>Yes, give it up</button>
               <button type="button" className="ghost" onClick={() => setAsk('')}>Cancel</button>
             </div>
           </div>

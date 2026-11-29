@@ -240,6 +240,9 @@ interface Mine {
 }
 interface Summary { minGroup: number; experiences: { id: string; title: string; status: string; sessions: { id: string; starts: string; capacity: number; going: number | null }[] }[] }
 
+/** Plain words for a review status. */
+const statusWords = (s: string) => (s === 'pending' ? 'waiting for an admin to check it' : s === 'approved' ? 'live' : s === 'rejected' ? 'not published' : s);
+
 function Section({ title, children }: { title: string; children: ReactNode }) { return <section aria-label={title}><h2>{title}</h2>{children}</section>; }
 
 function HostSummary({ hostId, onAdd }: { hostId: string; onAdd: () => void }) {
@@ -250,7 +253,7 @@ function HostSummary({ hostId, onAdd }: { hostId: string; onAdd: () => void }) {
     <div>
       {s.experiences.map((e) => (
         <div key={e.id} className="ec-note">
-          <strong>{e.title}</strong>{e.status !== 'approved' ? ` (${e.status})` : ''}
+          <strong>{e.title}</strong>{e.status !== 'approved' ? ` (${statusWords(e.status)})` : ' (live)'}
           <ul>{e.sessions.map((x) => <li key={x.id}>{shortWhen(x.starts)}: {x.going === null ? `fewer than ${s.minGroup} booked so far` : `${x.going} of ${x.capacity} places taken`}</li>)}</ul>
         </div>
       ))}
@@ -314,12 +317,12 @@ function MePage() {
         {m.plans.length ? <ul>{m.plans.map((p) => <li key={p.experienceId + p.starts}><Link to={`/community-connections/experiences/${p.experienceId}`}>{p.title}</Link>, {when(p.starts)} ({p.partySize})</li>)}</ul> : <p>Nothing reserved. <Link to="/community-connections">Find something to do</Link>.</p>}
       </Section>
       <Section title="My mentoring profile">
-        {m.offer ? <p>{m.offer.headline} ({m.offer.status === 'approved' ? <Link to={`/community-connections/offers/${m.offer.id}`}>live</Link> : m.offer.status})</p> : <p>You have not offered anything yet. <Link to="/community-connections/offer">Write your profile</Link>.</p>}
+        {m.offer ? <p>{m.offer.headline} ({m.offer.status === 'approved' ? <Link to={`/community-connections/offers/${m.offer.id}`}>live</Link> : statusWords(m.offer.status)})</p> : <p>You have not offered anything yet. <Link to="/community-connections/offer">Write your profile</Link>.</p>}
         {m.incoming.length ? (
           <>
             <h3>People who would like to talk</h3>
             <ul>{m.incoming.map((i) => (
-              <li key={i.id}>"{i.message}" {i.status === 'pending' ? <><button type="button" onClick={() => decide(i.id, 'accepted')}>Yes, glad to</button> <button type="button" className="ghost" onClick={() => decide(i.id, 'declined')}>Not this time</button></> : <em>({i.status})</em>}</li>
+              <li key={i.id}>"{i.message}" {i.status === 'pending' ? <><button type="button" onClick={() => decide(i.id, 'accepted')}>Yes, glad to</button> <button type="button" className="ghost" onClick={() => decide(i.id, 'declined')}>Not this time</button></> : <em>({i.status === 'accepted' ? 'you said yes' : 'you said not this time'})</em>}</li>
             ))}</ul>
             <p className="ec-meta">You never see who asks until you say yes, and then only what they chose to say. Meet in a public place.</p>
           </>
@@ -328,13 +331,13 @@ function MePage() {
       <Section title="Places I host">
         {m.hosts.length ? m.hosts.map((h) => (
           <div key={h.id}>
-            <h3>{h.name} ({h.status})</h3>
-            {h.status === 'approved' ? (adding === h.id ? <AddExperience hostId={h.id} done={() => { setAdding(null); setMsg('Sent for review. An admin will check it before it shows.'); load(); }} /> : <HostSummary hostId={h.id} onAdd={() => setAdding(h.id)} />) : <p>Waiting for an admin to check this.</p>}
+            <h3>{h.name} ({statusWords(h.status)})</h3>
+            {h.status === 'approved' ? (adding === h.id ? <AddExperience hostId={h.id} done={() => { setAdding(null); setMsg('Sent for review. An admin will check it before it shows.'); load(); }} /> : <HostSummary hostId={h.id} onAdd={() => setAdding(h.id)} />) : <p>{h.status === 'rejected' ? 'An admin did not publish this host. You can send a new application.' : 'Waiting for an admin to check this. It can take a little while, and you will see it change here.'}</p>}
           </div>
         )) : <p>You do not host anything yet. <Link to="/community-connections/become-host">Become a host</Link>.</p>}
         {msg ? <p role="status">{msg}</p> : null}
       </Section>
-      {m.sent.length ? <Section title="People I asked"><ul>{m.sent.map((s, i) => <li key={i}>{s.to}: {s.status}</li>)}</ul></Section> : null}
+      {m.sent.length ? <Section title="People I asked"><ul>{m.sent.map((s, i) => <li key={i}>{s.to}: {s.status === 'pending' ? 'waiting for a reply' : s.status === 'accepted' ? 'they would be glad to talk' : 'not able this time'}</li>)}</ul></Section> : null}
     </main>
   );
 }
@@ -455,7 +458,7 @@ const mod: ModuleWeb = {
     { path: '/community-connections/hosts/:id', element: <HostPage /> },
     { path: '/community-connections/offers/:id', element: <OfferPage /> },
   ],
-  nav: [],
+  nav: [{ label: 'Community Connections', to: '/community-connections' }],
   slots: {
     'things-to-do-top': () => <HomeStrip />,
     'business-page-sidebar': (props) => <VisitHere businessId={props.businessId as string | undefined} />,

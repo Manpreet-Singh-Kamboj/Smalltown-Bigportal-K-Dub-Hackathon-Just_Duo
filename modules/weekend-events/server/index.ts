@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import type { FastifyPluginAsync } from 'fastify';
-import { and, count, eq, inArray, isNull } from 'drizzle-orm';
+import { and, count, desc, eq, inArray, isNull } from 'drizzle-orm';
 import { z } from 'zod';
 // Modules may import ONLY from '@platform' (never core internals or other modules).
 import {
@@ -264,6 +264,22 @@ const plugin: FastifyPluginAsync = async (app) => {
       payload: { kind: 'event', details: `${input.title}, ${input.date} ${input.startTime}, ${input.locationText}. ${input.description}`, event, status: 'pending' },
     });
     return { ok: true };
+  });
+
+  // The events I suggested, and what happened to each: waiting, published or not accepted (with the admin's note).
+  app.get('/my-suggestions', { preHandler: requireSignedIn }, async (req) => {
+    const rows = await db
+      .select({ id: reviewQueue.id, entityId: reviewQueue.entityId, status: reviewQueue.status, note: reviewQueue.decisionNote, payload: reviewQueue.payload, createdAt: reviewQueue.createdAt })
+      .from(reviewQueue)
+      .where(and(eq(reviewQueue.itemType, 'event'), eq(reviewQueue.submittedBy, req.user!.id)))
+      .orderBy(desc(reviewQueue.createdAt))
+      .limit(20);
+    return {
+      suggestions: rows.map((r) => {
+        const e = (r.payload as { event?: EventRecord }).event;
+        return { id: r.id, eventId: r.entityId, title: e?.title ?? 'Event', startsAt: e?.starts ?? null, where: e?.location_text ?? null, status: r.status, note: r.status === 'rejected' ? r.note : null, sentAt: r.createdAt };
+      }),
+    };
   });
 
   registerSitemap(async () => {

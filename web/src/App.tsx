@@ -28,14 +28,21 @@ export function App() {
     const hash = window.location.hash;
     if (location.pathname !== '/reset-password' && /[#&]access_token=/.test(hash) && /[#&]type=recovery(&|$)/.test(hash)) navigate(`/reset-password${hash}`, { replace: true });
   }, [location.pathname, navigate]);
-  // Show "My business" only to people who run a page or are waiting on a claim.
+  // Show "My business" only to people who run a page or are waiting on a claim (not for claims that were given up or turned down).
   const [runsBusiness, setRunsBusiness] = useState(false);
+  const [rolesVersion, setRolesVersion] = useState(0);
+  useEffect(() => {
+    // Claiming or giving up a page announces itself here, so the tab appears or goes away at once.
+    const bump = () => setRolesVersion((v) => v + 1);
+    window.addEventListener('business-roles-changed', bump);
+    return () => window.removeEventListener('business-roles-changed', bump);
+  }, []);
   useEffect(() => {
     if (!user) return setRunsBusiness(false);
-    api<{ businesses: unknown[]; claims: unknown[] }>('/api/me/businesses')
-      .then((m) => setRunsBusiness(m.businesses.length + m.claims.length > 0))
+    api<{ businesses: unknown[]; pendingClaims: unknown[] }>('/api/me/businesses')
+      .then((m) => setRunsBusiness(m.businesses.length + m.pendingClaims.length > 0))
       .catch(() => setRunsBusiness(false));
-  }, [user]);
+  }, [user, location.pathname, rolesVersion]);
   useEffect(() => setMenuOpen(false), [location.pathname]);
 
   return (
@@ -96,7 +103,15 @@ export function App() {
         </Routes>
       </div>
       <footer className="site-footer">
-        <p>Fergie is a fictional town. This portal runs on its own domain and sends people to local businesses, not away from them. <Link to="/ai">Use Fergie with your own AI tools</Link></p>
+        <nav aria-label="Footer" className="footer-links">
+          <Link to="/directory">Shops and services</Link>
+          <Link to="/board">Community board</Link>
+          <Link to="/groups">Groups</Link>
+          {modules.flatMap((m) => m.nav).map((n) => <Link key={n.to} to={n.to}>{n.label}</Link>)}
+          {user ? <Link to="/profile">My profile</Link> : <SignInLink>Sign in</SignInLink>}
+          <Link to="/ai">Use Fergie with AI tools</Link>
+        </nav>
+        <p>Fergie is a fictional town. This portal runs on its own domain and sends people to local businesses, not away from them.</p>
       </footer>
       <CookieBanner />
     </>

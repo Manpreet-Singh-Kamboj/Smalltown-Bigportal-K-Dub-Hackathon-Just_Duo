@@ -72,6 +72,8 @@ function List({ events, empty }: { events: Ev[]; empty: ReactNode }) {
   );
 }
 
+interface Suggestion { id: string; eventId: string; title: string; startsAt: string | null; where: string | null; status: string; note: string | null }
+
 interface Listing { events: Ev[]; elsewhere: Ev[] }
 
 function Hub() {
@@ -82,6 +84,7 @@ function Hub() {
   const free = params.get('free') === '1';
   const [data, setData] = useState<Listing | null>(null);
   const [plans, setPlans] = useState<{ id: string; occurrence: string; title: string; startsAt: string; status: string }[]>([]);
+  const [sent, setSent] = useState<Suggestion[]>([]);
 
   useEffect(() => {
     document.title = 'Things to do | Fergie';
@@ -94,7 +97,9 @@ function Hub() {
     api<Listing>(`/api/m/weekend-events/events?${qs}`).then(setData);
   }, [scope, type, free]);
   useEffect(() => {
-    if (user) api<{ plans: typeof plans }>('/api/m/weekend-events/mine').then((d) => setPlans(d.plans)).catch(() => setPlans([]));
+    if (!user) return;
+    api<{ plans: typeof plans }>('/api/m/weekend-events/mine').then((d) => setPlans(d.plans)).catch(() => setPlans([]));
+    api<{ suggestions: Suggestion[] }>('/api/m/weekend-events/my-suggestions').then((d) => setSent(d.suggestions)).catch(() => setSent([]));
   }, [user]);
 
   const set = (k: string, v: string) => {
@@ -131,10 +136,28 @@ function Hub() {
         <section aria-labelledby="my-plans">
           <h2 id="my-plans">Your plans</h2>
           <ul className="notice-list">
-            {plans.slice(0, 4).map((p) => (
+            {plans.map((p) => (
               <li key={p.id + p.occurrence} className="card">
                 <Link to={`/events/${p.id}${p.occurrence ? `?occurrence=${p.occurrence}` : ''}`}>{p.title}</Link>
                 <p className="wk-meta">{dayLabel(p.startsAt)} · {p.status === 'going' ? 'You are going' : 'You are interested'}</p>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+
+      {user && sent.length ? (
+        <section aria-labelledby="my-sent">
+          <h2 id="my-sent">Events you suggested</h2>
+          <ul className="notice-list">
+            {sent.map((x) => (
+              <li key={x.id} className="card">
+                {x.status === 'approved' ? <Link to={`/events/${x.eventId}`}>{x.title}</Link> : <strong>{x.title}</strong>}
+                <p className="wk-meta">
+                  {x.startsAt ? `${dayLabel(x.startsAt)} · ` : ''}
+                  {x.status === 'pending' ? 'Waiting for an admin to check it' : x.status === 'approved' ? 'Published' : 'Not published'}
+                </p>
+                {x.note ? <p>Note from the admin: {x.note}</p> : null}
               </li>
             ))}
           </ul>
@@ -270,7 +293,7 @@ function Suggest() {
     return (
       <main>
         <h1>Thank you</h1>
-        <p>An admin will check your event before it appears. Most are looked at within a day.</p>
+        <p>An admin will check your event before it appears. You can follow it under "Events you suggested" on the Things to do page.</p>
         <p><button type="button" onClick={() => navigate('/events')}>Back to events</button></p>
       </main>
     );
@@ -298,7 +321,7 @@ function Suggest() {
         <label>Kind of event
           <select name="type" defaultValue="meeting">{Object.entries(TYPES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
         </label>
-        <label>Date<input name="date" type="date" required /></label>
+        <label>Date<input name="date" type="date" required min={new Date().toLocaleDateString('en-CA')} /></label>
         <label>Starts<input name="startTime" type="time" required /></label>
         <label>Ends (optional)<input name="endTime" type="time" /></label>
         <label>Where<input name="locationText" required minLength={2} maxLength={160} /></label>

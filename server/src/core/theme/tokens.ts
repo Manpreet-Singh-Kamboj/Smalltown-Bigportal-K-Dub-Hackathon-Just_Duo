@@ -130,7 +130,7 @@ export const PRESETS = {
     note: 'Warm paper, fluorescent pink and federal blue, like a two-colour print.',
     tokens: {
       ...RETRO,
-      primary: '#f237a1', onPrimary: '#111827', primaryDeep: '#2c40a7', onDeep: '#ffffff', link: '#2c40a7', accent: '#f237a1',
+      primary: '#f237a1', onPrimary: '#111827', primaryDeep: '#2c40a7', onDeep: '#ffffff', link: '#2c40a7', accent: '#ffd84d',
       cream: '#fff8ec', paper: '#ffffff', tint: '#f7ebd8', ink: '#1f2f8f', muted: '#4a5578', line: '#e6d6bd', brick: '#b42318',
       headingFont: 'space-grotesk', bodyFont: 'space-grotesk', monoFont: 'overpass-mono', headingWeight: '700', lineHeight: 1.6,
       h2Rule: 'solid', radius: 12, radiusStyle: 'normal', borderWidth: 2, shadowSize: 4, shadowColor: '#2c40a7',
@@ -240,6 +240,8 @@ const PAIRS: [string, string, string][] = [
   ['ink', 'paper', 'Text on cards'],
   ['ink', 'surface', 'Text in inputs and pop-ups'],
   ['ink', 'tint', 'Text on soft panels'],
+  ['ink', 'accent', 'Text on the accent colour'],
+  ['accent', 'primaryDeep', 'Accent colour on the deep colour'],
   ['muted', 'cream', 'Quieter text on the page background'],
   ['muted', 'paper', 'Quieter text on cards'],
   ['link', 'cream', 'Links on the page background'],

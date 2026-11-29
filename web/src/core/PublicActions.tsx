@@ -38,7 +38,7 @@ export function PublicActions({ business: b, myClaim, onChanged }: { business: B
     const f = new FormData(form);
     const details = String(f.get('details') ?? '');
     const registrationId = String(f.get('registrationId') ?? '');
-    void send(`/api/businesses/${b.id}/claim`, { details, registrationId }, 'Thank you. An admin will check your claim. The page will say "pending" until then.', () => form.reset());
+    void send(`/api/businesses/${b.id}/claim`, { details, registrationId }, 'Thank you. An admin will check your claim. The page will say "pending" until then.', () => { form.reset(); window.dispatchEvent(new Event('business-roles-changed')); });
   }
 
   function suggest(e: FormEvent<HTMLFormElement>) {

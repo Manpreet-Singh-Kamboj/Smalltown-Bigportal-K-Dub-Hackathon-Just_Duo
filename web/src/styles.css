@@ -660,3 +660,6 @@ button.on { background: var(--accent); color: var(--ink); }
 .theme-copy { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; margin-bottom: 1rem; }
 .theme-copy select { width: auto; }
 .theme-save { margin-top: 1.5rem; display: grid; gap: .6rem; max-width: 40rem; }
+
+.footer-links { display: flex; flex-wrap: wrap; justify-content: center; gap: .2rem 1.4rem; margin: 0 auto 1rem; }
+.footer-links a { display: inline-flex; align-items: center; min-height: 44px; }
