@@ -49,7 +49,7 @@ To run it as one service: `npm run build && npm start`. `npm test` runs 84 tests
 **Phone apps (branch `capacitor-app`).** They open whichever site you point them at:
 
 ```bash
-CAP_SERVER_URL=https://<your-live-site> npm run app:sync   # builds, then copies into web/ios and web/android
+npm run app:sync       # uses CAP_SERVER_URL from .env; builds, then copies into web/ios and web/android
 npm run app:ios        # opens Xcode: pick a simulator or your iPhone and press Run
 npm run app:android    # opens Android Studio (needs the Android SDK)
 ```
