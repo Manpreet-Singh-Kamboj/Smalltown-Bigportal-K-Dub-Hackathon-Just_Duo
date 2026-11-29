@@ -1,0 +1,21 @@
+{
+	"appId": "town.fergie.portal",
+	"appName": "Fergie",
+	"webDir": "dist",
+	"server": {
+		"url": "https://fergie-portal.onrender.com",
+		"cleartext": false,
+		"errorPath": "offline.html"
+	},
+	"ios": {
+		"contentInset": "never",
+		"backgroundColor": "#fffdf7"
+	},
+	"android": {
+		"backgroundColor": "#fffdf7"
+	},
+	"packageClassList": [
+		"AppPlugin",
+		"StatusBarPlugin"
+	]
+}
