@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { api } from '@web-platform';
+import { api, SkeletonPage } from '@web-platform';
 import { prettyDate, prettyPlace } from './components';
 
 /** Print pages for the paper side of town. Plain black on white so any printer will do. */
@@ -24,7 +24,7 @@ export function BusinessPoster() {
     api<{ business: NonNullable<typeof b> }>(`/api/businesses/${id}`).then((d) => { setB(d.business); document.title = `Poster: ${d.business.name}`; }).catch(() => setMissing(true));
   }, [id]);
   if (missing) return <main><h1>We could not find that business</h1></main>;
-  if (!b) return <main aria-busy="true"><p>Loading...</p></main>;
+  if (!b) return <SkeletonPage />;
   return (
     <main className="print-page poster">
       <PrintBar back={`/business/${id}`} />
@@ -47,7 +47,7 @@ export function BoardFlyer() {
     api<{ post: NonNullable<typeof p> }>(`/api/board/${id}`).then((d) => { if (d.post.status !== 'approved') setMissing(true); else { setP(d.post); document.title = `Flyer: ${d.post.title}`; } }).catch(() => setMissing(true));
   }, [id]);
   if (missing) return <main><h1>This post is not available as a flyer</h1><p>Only posts an admin has approved can be printed.</p><p><Link to="/board">Back to the board</Link></p></main>;
-  if (!p) return <main aria-busy="true"><p>Loading...</p></main>;
+  if (!p) return <SkeletonPage />;
   return (
     <main className="print-page flyer">
       <PrintBar back={`/board/${id}`} />

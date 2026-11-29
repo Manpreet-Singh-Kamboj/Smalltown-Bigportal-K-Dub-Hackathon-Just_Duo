@@ -10,7 +10,9 @@ fictional), and the site says so next to every photo.
 
 Writes:
   data/team/town_photos/photos.json     credits, licences and sources, one record per photo
-  web/public/town-photos/<id>.jpg       the images (1600 px wide)
+  web/public/town-photos/<id>.jpg       the images (900 px wide, kept small for slow connections).
+  The home page collage also uses <id>-sm.jpg copies (480 px wide, made from these with
+  `sips -Z 480 -s formatOptions 55`), so the first screen stays light on a slow phone
 Needs only the Python 3 standard library and internet access.
 """
 
@@ -67,7 +69,7 @@ def main():
     for pid, title, caption, alt in PHOTOS:
         query = urllib.parse.urlencode({
             "action": "query", "titles": title, "prop": "imageinfo", "iiprop": "url|extmetadata",
-            "iiurlwidth": 1600, "iiextmetadatafilter": "LicenseShortName|LicenseUrl|Artist|Credit",
+            "iiurlwidth": 900, "iiextmetadatafilter": "LicenseShortName|LicenseUrl|Artist|Credit",
             "format": "json",
         })
         data = json.loads(get(f"{API}?{query}"))

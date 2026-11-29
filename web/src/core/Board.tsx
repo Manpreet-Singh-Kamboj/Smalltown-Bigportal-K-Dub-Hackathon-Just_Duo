@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { api, ApiError, track, useSession, SignInLink } from '@web-platform';
+import { api, ApiError, track, useSession, SignInLink, SkeletonPage, SkeletonPosts } from '@web-platform';
 import { Pagination, pageFrom } from './Pagination';
 import { prettyDate, prettyDateTime, prettyPlace } from './components';
 
@@ -35,7 +35,7 @@ function Kind({ kind }: { kind: string }) {
 /** Anyone can read the board. Writing a post needs an account, so visitors are asked to sign in first. */
 export function MembersOnly({ children }: { children: ReactNode }) {
   const { user, loading } = useSession();
-  if (loading) return <main aria-busy="true"><p>Loading...</p></main>;
+  if (loading) return <SkeletonPage />;
   if (!user) {
     return (
       <main>
@@ -151,7 +151,7 @@ export function Board() {
       </form>
 
       {!posts ? (
-        <p aria-busy="true">Loading...</p>
+        <SkeletonPosts />
       ) : posts.length === 0 ? (
         <p>No posts match. Try a different filter.</p>
       ) : (
@@ -364,7 +364,7 @@ export function BoardPost() {
         <p>It may have been taken down, or it may still be waiting for review. <Link to="/board">Back to the board</Link>.</p>
       </main>
     );
-  if (!data) return <main aria-busy="true"><p>Loading...</p></main>;
+  if (!data) return <SkeletonPage />;
   const { post, replies } = data;
 
   async function reply(e: FormEvent<HTMLFormElement>, parentReplyId: string | null) {

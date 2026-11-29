@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { api, useSession, SignInLink } from '@web-platform';
+import { api, useSession, SignInLink, SkeletonPage } from '@web-platform';
 import { categoryLook, prettyDate } from './components';
 
 interface Mine {
@@ -32,7 +32,7 @@ export function MyBusiness() {
         <p><SignInLink>Sign in</SignInLink> to manage your business page.</p>
       </main>
     );
-  if (!mine) return <main aria-busy="true"><p>Loading...</p></main>;
+  if (!mine) return <SkeletonPage />;
 
   return (
     <main>

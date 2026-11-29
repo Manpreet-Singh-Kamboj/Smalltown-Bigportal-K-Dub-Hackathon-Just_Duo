@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { api, ApiError } from '@web-platform';
+import { api, ApiError, SkeletonPage } from '@web-platform';
 import { prettyDate } from './components';
 import type { BusinessDetail, Flyer, FlyerTemplate, FlyerTheme } from './types';
 
@@ -237,7 +237,7 @@ export function FlyerPrint() {
       .catch(() => setMissing(true));
   }, [id, flyerId]);
   if (missing) return <main><h1>This flyer is not available</h1><p>It may have ended, or been removed.</p><p><Link to={`/business/${id}`}>Back to the business page</Link></p></main>;
-  if (!data) return <main aria-busy="true"><p>Loading...</p></main>;
+  if (!data) return <SkeletonPage />;
   return (
     <main className="print-page flyer-print">
       <p className="no-print print-bar"><button type="button" onClick={() => window.print()}>Print this page</button> <Link to={`/business/${id}`}>Back</Link></p>

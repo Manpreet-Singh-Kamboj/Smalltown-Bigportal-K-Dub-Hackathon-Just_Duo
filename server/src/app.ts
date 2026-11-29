@@ -4,6 +4,7 @@ import Fastify from 'fastify';
 import cookie from '@fastify/cookie';
 import multipart from '@fastify/multipart';
 import fastifyStatic from '@fastify/static';
+import compress from '@fastify/compress';
 import { ZodError } from 'zod';
 import { WEB_DIST_DIR, isProd } from './config';
 import { installAuth } from './platform/http';
@@ -37,6 +38,8 @@ import { registerBusinessEntity } from './core/businesses/store';
 export async function buildApp() {
   const app = Fastify({ logger: true, bodyLimit: 1024 * 1024, trustProxy: isProd() });
 
+  // Smaller responses for slow connections: text, JSON and the app's JavaScript are sent compressed.
+  await app.register(compress, { threshold: 1024 });
   await app.register(cookie);
   await app.register(multipart, { limits: { fileSize: 5 * 1024 * 1024, files: 1 } });
   installAuth(app);
@@ -80,7 +83,18 @@ export async function buildApp() {
   // In production Fastify also serves the built React app, with server-side page metadata.
   const indexFile = path.join(WEB_DIST_DIR, 'index.html');
   if (isProd() && fs.existsSync(indexFile)) {
-    await app.register(fastifyStatic, { root: WEB_DIST_DIR, index: false, wildcard: false });
+    await app.register(fastifyStatic, {
+      root: WEB_DIST_DIR,
+      index: false,
+      wildcard: false,
+      // Files in /assets have a fingerprint in their name, so a browser can keep them for a year.
+      // Everything else (like sw.js) is checked every time so a new version is picked up.
+      setHeaders(res, filePath) {
+        const long = filePath.includes(`${path.sep}assets${path.sep}`);
+        const photo = filePath.includes(`${path.sep}town-photos${path.sep}`);
+        res.setHeader('cache-control', long ? 'public, max-age=31536000, immutable' : photo ? 'public, max-age=604800' : 'no-cache');
+      },
+    });
     const template = fs.readFileSync(indexFile, 'utf8');
 
     app.setNotFoundHandler(async (req, reply) => {
@@ -93,7 +107,7 @@ export async function buildApp() {
         : template.replace('<!--SERVER_META-->', '').replace('<!--SERVER_BODY-->', '');
       // The saved site design is in the page itself, so it never flashes the wrong look first.
       const { css } = await readTheme();
-      return reply.type('text/html').send(html.replace('</head>', `<style id="site-theme">${css}</style></head>`));
+      return reply.type('text/html').header('cache-control', 'no-cache').send(html.replace('</head>', `<style id="site-theme">${css}</style></head>`));
     });
   } else {
     app.setNotFoundHandler((_req, reply) => reply.code(404).send({ error: 'Not found' }));

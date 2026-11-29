@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { api, ApiError, Slot, track } from '@web-platform';
+import { api, ApiError, Slot, track, SkeletonPage } from '@web-platform';
 import { BusinessCommunity } from './Community';
 import { DoorSign, LogoPlate, categoryLook, prettyDate, prettyPlace } from './components';
 import { DealsDialog, FlyerFirst } from './Flyers';
@@ -86,7 +86,7 @@ export function BusinessPage() {
       </main>
     );
   if (error) return <main><p role="alert" className="error">This page didn't load. Refresh to try again.</p></main>;
-  if (!data) return <main aria-busy="true"><p>Loading...</p></main>;
+  if (!data) return <SkeletonPage />;
 
   const { business: b, now, people } = data;
   const out = (action: string) => track({ eventType: 'click_out', entityType: 'business', entityId: b.id, meta: { action } });

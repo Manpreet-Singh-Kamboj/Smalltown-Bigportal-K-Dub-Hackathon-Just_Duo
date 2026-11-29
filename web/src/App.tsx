@@ -1,19 +1,36 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { Link, NavLink, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
-import { api, CookieBanner, useModules, useModulesReady, useSession, SignInLink, ThemeScope } from '@web-platform';
+import { api, CookieBanner, useModules, useModulesReady, useSession, SignInLink, ThemeScope, SkeletonPage } from '@web-platform';
 import { BusinessPage } from './core/BusinessPage';
 import { Directory } from './core/Directory';
 import { Home } from './core/Home';
 import { Login } from './core/Login';
 import { MyBusiness } from './core/MyBusiness';
 import { Groups } from './core/Community';
-import { Admin } from './core/Admin';
 import { ProfilePage } from './core/Profile';
 import { BoardFlyer, BusinessPoster } from './core/Print';
-import { AiHelp } from './core/AiHelp';
 import { ForgotPassword, ResetPassword } from './core/PasswordReset';
-import { FlyerPrint } from './core/Flyers';
+// Rarely used pages load only when visited, so the first page stays small on a slow connection.
+const Admin = lazy(() => import('./core/Admin').then((m) => ({ default: m.Admin })));
+const AiHelp = lazy(() => import('./core/AiHelp').then((m) => ({ default: m.AiHelp })));
+const FlyerPrint = lazy(() => import('./core/Flyers').then((m) => ({ default: m.FlyerPrint })));
 import { Board, BoardNew, BoardPost, MembersOnly } from './core/Board';
+
+function OfflineBanner() {
+  const [online, setOnline] = useState(navigator.onLine);
+  useEffect(() => {
+    const on = () => setOnline(true);
+    const off = () => setOnline(false);
+    window.addEventListener('online', on);
+    window.addEventListener('offline', off);
+    return () => {
+      window.removeEventListener('online', on);
+      window.removeEventListener('offline', off);
+    };
+  }, []);
+  if (online) return null;
+  return <p className="offline-banner" role="status">You are offline. Pages you already opened may still work, and anything new will load when you are back online.</p>;
+}
 
 export function App() {
   const modules = useModules();
@@ -48,6 +65,7 @@ export function App() {
   return (
     <>
       <a className="skip-link" href="#main">Skip to content</a>
+      <OfflineBanner />
       <header className="site-header">
         <Link to="/" className="brand"><span className="brand-mark" aria-hidden="true" />Fergie</Link>
         <button type="button" className="menu-toggle" aria-expanded={menuOpen} aria-controls="site-menu" onClick={() => setMenuOpen((o) => !o)}>
@@ -77,6 +95,7 @@ export function App() {
         </div>
       </header>
       <div id="main">
+        <Suspense fallback={<SkeletonPage />}>
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/directory" element={<Directory />} />
@@ -99,8 +118,9 @@ export function App() {
           {modules.flatMap((m) => m.routes.map((r) => ({ ...r, m }))).map((r) => (
             <Route key={r.path} path={r.path} element={<ThemeScope module={r.m.id}>{r.element}</ThemeScope>} />
           ))}
-          <Route path="*" element={modulesReady ? <main><h1>Page not found</h1><Link to="/">Back to the home page</Link></main> : <main aria-busy="true"><p>Loading...</p></main>} />
+          <Route path="*" element={modulesReady ? <main><h1>Page not found</h1><Link to="/">Back to the home page</Link></main> : <SkeletonPage />} />
         </Routes>
+        </Suspense>
       </div>
       <footer className="site-footer">
         <nav aria-label="Footer" className="footer-links">

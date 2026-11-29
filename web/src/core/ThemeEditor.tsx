@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { api, ApiError, setStyleTag, useModules, useTheme, type ThemeField, type ThemeSelection, type Tokens } from '@web-platform';
+import { api, ApiError, setStyleTag, useModules, useTheme, type ThemeField, type ThemeSelection, type Tokens, SkeletonLines } from '@web-platform';
 
 const QUICK = ['primary', 'onPrimary', 'primaryDeep', 'onDeep', 'link', 'accent', 'cream', 'paper', 'ink'];
 type Problems = { where: string; problems: string[] }[];
@@ -76,7 +76,7 @@ export function ThemeEditor() {
   useEffect(() => () => { document.getElementById('theme-preview')?.remove(); }, []);
 
   const byId = useMemo(() => Object.fromEntries((data?.presets ?? []).map((p) => [p.id, p])), [data]);
-  if (!data || !sel) return <p aria-busy="true">Loading...</p>;
+  if (!data || !sel) return <SkeletonLines count={8} />;
 
   const changed = JSON.stringify(sel) !== saved;
   const presetTokens = (id: string) => byId[id].tokens;

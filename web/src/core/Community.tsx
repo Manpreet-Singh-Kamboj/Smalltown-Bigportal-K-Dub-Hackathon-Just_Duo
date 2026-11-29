@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { api } from '@web-platform';
+import { api, SkeletonCards } from '@web-platform';
 import { prettyDate, prettyPlace } from './components';
 
 interface Group {
@@ -40,7 +40,7 @@ export function Groups() {
         <li><button type="button" className="chip" aria-pressed={!kind} onClick={() => setKind('')}>All</button></li>
         {kinds.map((k) => <li key={k}><button type="button" className="chip" aria-pressed={kind === k} onClick={() => setKind(k)}>{KIND[k] ?? prettyPlace(k)}</button></li>)}
       </ul>
-      {!groups ? <p>Loading...</p> : (
+      {!groups ? <SkeletonCards count={4} kind="group" /> : (
         <ul className="card-grid">
           {shown.map((g) => (
             <li key={g.id} className="card">
@@ -85,7 +85,7 @@ export function MakersView({ q = '' }: { q?: string }) {
   });
   return (
     <>
-      {!d || !shown ? <p>Loading...</p> : (
+      {!d || !shown ? <SkeletonCards count={4} kind="maker" /> : (
         <>
           <h2 className="result-count">{shown.length === 0 ? 'Nobody matched' : `${shown.length} ${shown.length === 1 ? 'maker' : 'makers'}`}{q ? ' for your search' : ''}</h2>
           <ul className="card-grid">

@@ -5,3 +5,4 @@ export { ModuleProvider, useModules, useModulesReady, Slot, type ModuleWeb } fro
 export { track, CookieBanner } from './tracking';
 export { SignInLink, afterSignIn, loginPath, safeNext } from './redirect';
 export { ThemeProvider, ThemeScope, useTheme, setStyleTag, type ThemeData, type ThemeField, type ThemeSelection, type Tokens } from './theme';
+export { SkeletonCards, SkeletonExperiences, SkeletonPosts, SkeletonEvents, SkeletonPage, SkeletonLines, SkeletonTiles } from './skeleton';

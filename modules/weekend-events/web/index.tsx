@@ -1,7 +1,7 @@
 // Modules may import ONLY from '@web-platform'.
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { api, ApiError, Slot, track, useSession, type ModuleWeb, SignInLink } from '@web-platform';
+import { api, ApiError, Slot, track, useSession, type ModuleWeb, SignInLink, SkeletonEvents, SkeletonPage } from '@web-platform';
 import './events.css';
 
 const TZ = 'America/Toronto';
@@ -164,7 +164,7 @@ function Hub() {
         </section>
       ) : null}
 
-      {!all ? <p>Loading what is on...</p> : <List events={all} empty={scope === 'weekend' ? 'Nothing listed for this weekend with those filters. Try "Coming up".' : 'Nothing listed with those filters.'} />}
+      {!all ? <SkeletonEvents /> : <List events={all} empty={scope === 'weekend' ? 'Nothing listed for this weekend with those filters. Try "Coming up".' : 'Nothing listed with those filters.'} />}
     </main>
   );
 }
@@ -212,7 +212,7 @@ function EventPage() {
   }
 
   if (missing) return <main><h1>We could not find that event</h1><p><Link to="/events">See what is on</Link></p></main>;
-  if (!d) return <main><p>Loading...</p></main>;
+  if (!d) return <SkeletonPage />;
   const e = d.event;
   const my = d.mine?.status;
 

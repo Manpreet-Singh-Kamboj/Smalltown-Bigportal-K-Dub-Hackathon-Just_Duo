@@ -1,7 +1,7 @@
 // Modules may import ONLY from '@web-platform'.
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { api, ApiError, useSession, type ModuleWeb, SignInLink } from '@web-platform';
+import { api, ApiError, useSession, type ModuleWeb, SignInLink, SkeletonPage } from '@web-platform';
 import './week.css';
 
 interface Group { label: string; count: number | null }
@@ -53,7 +53,7 @@ function Choose() {
     });
   }, [user, navigate]);
   if (!user) return <main><h1>My week</h1><p><SignInLink>Sign in</SignInLink> as a business owner to see your week.</p></main>;
-  if (!list) return <main><p>Loading...</p></main>;
+  if (!list) return <SkeletonPage />;
   return (
     <main>
       <h1>My week</h1>
@@ -88,7 +88,7 @@ function MyWeek() {
 
   if (!user) return <main><h1>My week</h1><p><SignInLink>Sign in</SignInLink> as a business owner.</p></main>;
   if (error) return <main><h1>My week</h1><p role="alert">{error}</p></main>;
-  if (!w) return <main><p>Loading...</p></main>;
+  if (!w) return <SkeletonPage />;
   const t = w.traffic;
   const delta = t.visitors.thisWeek !== null && t.visitors.lastWeek !== null ? t.visitors.thisWeek - t.visitors.lastWeek : null;
 

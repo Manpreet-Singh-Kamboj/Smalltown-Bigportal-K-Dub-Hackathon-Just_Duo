@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { MakersView } from './Community';
-import { api, track } from '@web-platform';
+import { api, track, SkeletonCards } from '@web-platform';
 import { BusinessCard } from './components';
 import { Pagination, pageFrom } from './Pagination';
 import type { BusinessSummary, Category } from './types';
@@ -142,6 +142,7 @@ function Shops({ tabs, view }: { tabs: ReactNode; view: string }) {
       </section>
 
       <section aria-live="polite" aria-busy={state === 'loading'}>
+        {state === 'loading' && <SkeletonCards count={6} />}
         {state === 'error' && (
           <p role="alert" className="error">
             We couldn't load the directory. Check your connection and refresh the page.

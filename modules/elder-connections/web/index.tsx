@@ -1,7 +1,7 @@
 // Modules may import ONLY from '@web-platform'.
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, Navigate, useLocation, useParams, useSearchParams } from 'react-router-dom';
-import { api, ApiError, track, useSession, type ModuleWeb, SignInLink } from '@web-platform';
+import { api, ApiError, track, useSession, type ModuleWeb, SignInLink, SkeletonPage, SkeletonExperiences } from '@web-platform';
 import './elders.css';
 
 const API = '/api/m/elder-connections';
@@ -83,19 +83,19 @@ function Hub() {
               {Object.entries(exps.categories).map(([k, v]) => <li key={k}><button type="button" className="chip" aria-pressed={category === k} onClick={() => setParams({ category: k }, { replace: true })}>{v}</button></li>)}
             </ul>
           ) : null}
-          {!exps ? <p>Loading...</p> : exps.experiences.length ? <ul className="ec-grid">{exps.experiences.map((e) => <li key={e.id}><ExperienceCard e={e} labels={exps.categories} /></li>)}</ul> : <p>Nothing coming up in that group yet.</p>}
+          {!exps ? <SkeletonExperiences count={3} /> : exps.experiences.length ? <ul className="ec-grid">{exps.experiences.map((e) => <li key={e.id}><ExperienceCard e={e} labels={exps.categories} /></li>)}</ul> : <p>Nothing coming up in that group yet.</p>}
         </>
       ) : null}
 
       {tab === 'mentors' ? (
         <>
           <p>These neighbours have said what they would like to pass on. Say hello, and they decide whether to reply. You never see anyone's phone or address.</p>
-          {!offers ? <p>Loading...</p> : <ul className="ec-grid">{offers.map((o) => <li key={o.id}><OfferCard o={o} /></li>)}</ul>}
+          {!offers ? <SkeletonExperiences count={3} /> : <ul className="ec-grid">{offers.map((o) => <li key={o.id}><OfferCard o={o} /></li>)}</ul>}
         </>
       ) : null}
 
       {tab === 'hosts' ? (
-        !hosts ? <p>Loading...</p> : (
+        !hosts ? <SkeletonExperiences count={3} /> : (
           <ul className="ec-grid">
             {hosts.map((h) => (
               <li key={h.id}>
@@ -145,7 +145,7 @@ function ExperiencePage() {
   }
 
   if (missing) return <main><h1>We could not find that</h1><p><Link to="/community-connections">Back to Community Connections</Link></p></main>;
-  if (!d) return <main><p>Loading...</p></main>;
+  if (!d) return <SkeletonPage />;
   const e = d.experience;
   return (
     <main className="ec-detail">
@@ -183,7 +183,7 @@ function HostPage() {
   const { id } = useParams();
   const [d, setD] = useState<{ host: Host; experiences: { id: string; title: string; summary: string; category: string; nextStarts: string }[] } | null>(null);
   useEffect(() => { api<typeof d>(`${API}/hosts/${id}`).then(setD).catch(() => setD(null)); }, [id]);
-  if (!d) return <main><p>Loading...</p></main>;
+  if (!d) return <SkeletonPage />;
   return (
     <main>
       <p><Link to="/community-connections?tab=hosts">All hosts</Link></p>
@@ -203,7 +203,7 @@ function OfferPage() {
   const [msg, setMsg] = useState('');
   const load = useCallback(() => { api<typeof d>(`${API}/offers/${id}`).then(setD).catch(() => setD(null)); }, [id]);
   useEffect(load, [load]);
-  if (!d) return <main><p>Loading...</p></main>;
+  if (!d) return <SkeletonPage />;
   const o = d.offer;
 
   async function hello(ev: FormEvent<HTMLFormElement>) {
@@ -307,7 +307,7 @@ function MePage() {
   const load = useCallback(() => { api<Mine>(`${API}/mine`).then(setM); }, []);
   useEffect(() => { document.title = 'My Community Connections'; if (user) load(); }, [user, load]);
   if (!user) return <main><h1>My page</h1><p><SignInLink>Sign in</SignInLink> to see your plans.</p></main>;
-  if (!m) return <main><p>Loading...</p></main>;
+  if (!m) return <SkeletonPage />;
   const decide = async (id: string, decision: 'accepted' | 'declined') => { await api(`${API}/intros/${id}/decide`, { method: 'POST', body: { decision } }); load(); };
   return (
     <main>

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { api, ApiError } from '@web-platform';
+import { api, ApiError, SkeletonLines } from '@web-platform';
 
 interface Row { id: string; visible: boolean }
 
@@ -23,7 +23,7 @@ export function HomeLayoutEditor() {
   }
   useEffect(() => { void load().catch(() => setMessage('Could not load the layout.')); }, []);
 
-  if (!rows) return <p aria-busy="true">Loading...</p>;
+  if (!rows) return <SkeletonLines count={6} />;
   const changed = JSON.stringify(rows) !== saved;
   const visibleCount = rows.filter((r) => r.visible).length;
 

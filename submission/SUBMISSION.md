@@ -119,6 +119,7 @@ Risks we thought about:
 - The admin reminder to owners is written to a log and never sent. The only real email is the password-reset mail, which Supabase Auth sends itself.
 - A bug our tests caught: an empty `ENABLED_MODULES=` used to load every module. It now loads none.
 - Sign-in links carry `?next=<page>` so people return where they were. Anything that isn't a page on this site is ignored. These rules only decide where to send people. The server still checks every request.
+- Slow connections: the server compresses responses (the `@fastify/compress` package, to cut download size), built files are cached for a year, and the browser retries failed page loads and shows an offline notice. A small service worker (`web/public/sw.js`) caches only built files, the home page and public lists, never logins, the board or admin pages. Every loading spot shows grey skeleton shapes instead of the word "Loading".
 
 ## Extra features
 

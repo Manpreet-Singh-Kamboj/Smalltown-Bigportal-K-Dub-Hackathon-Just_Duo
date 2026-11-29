@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { api, Slot, useModules, useSession } from '@web-platform';
+import { api, Slot, useModules, useSession, SkeletonTiles, SkeletonCards } from '@web-platform';
 import { BusinessCard, prettyDate, prettyPlace } from './components';
 import { Rail } from './Rail';
 import type { BusinessSummary } from './types';
@@ -26,9 +26,9 @@ function HeroPrints({ photos }: { photos: Photo[] }) {
   if (!photos.length) return <div />;
   return (
     <div className="prints">
-      {slots.filter(([id]) => by[id]).map(([id, cls]) => (
+      {slots.filter(([id]) => by[id]).map(([id, cls], n) => (
         <figure key={id} className={`print ${cls}`}>
-          <img src={`/${by[id].file}`} alt={by[id].alt} />
+          <img src={`/${by[id].file.replace('.jpg', '-sm.jpg')}`} alt={by[id].alt} loading={n === 0 ? undefined : 'lazy'} decoding="async" />
           <figcaption>Stand-in photo: {by[id].artist.split(' from ')[0]}, {by[id].license}</figcaption>
         </figure>
       ))}
@@ -110,6 +110,7 @@ export function Home() {
   const [summary, setSummary] = useState<{ total: number; openNow: number } | null>(null);
   const [open, setOpen] = useState<BusinessSummary[]>([]);
   const [cats, setCats] = useState<{ id: string; name: string; count: number }[]>([]);
+  const [loaded, setLoaded] = useState({ cats: false, open: false });
   const [tab, setTab] = useState<'notices' | 'news'>('notices');
   const [q, setQ] = useState('');
   const [layout, setLayout] = useState<{ sections: { id: string; visible: boolean }[] }>({ sections: DEFAULT_ORDER.map((id) => ({ id, visible: true })) });
@@ -120,8 +121,8 @@ export function Home() {
     api<typeof data>('/api/town').then(setData).catch(() => {});
     api<typeof summary>('/api/town/summary').then(setSummary).catch(() => {});
     api<{ layout: typeof layout }>('/api/home-layout').then((d) => setLayout(d.layout)).catch(() => {});
-    api<{ categories: { id: string; name: string; count: number }[] }>('/api/categories').then((d) => setCats(d.categories)).catch(() => {});
-    api<{ businesses: BusinessSummary[] }>('/api/businesses?open=1&limit=12').then((d) => setOpen(d.businesses)).catch(() => {});
+    api<{ categories: { id: string; name: string; count: number }[] }>('/api/categories').then((d) => setCats(d.categories)).catch(() => {}).finally(() => setLoaded((l) => ({ ...l, cats: true })));
+    api<{ businesses: BusinessSummary[] }>('/api/businesses?open=1&limit=12').then((d) => setOpen(d.businesses)).catch(() => {}).finally(() => setLoaded((l) => ({ ...l, open: true })));
   }, []);
 
   function search(e: FormEvent) {
@@ -164,6 +165,11 @@ export function Home() {
     ),
     categories: (
       <>
+      {!loaded.cats && (
+        <section className="cat-strip" aria-label="Categories">
+          <SkeletonTiles />
+        </section>
+      )}
       {cats.length > 0 && (
         <section className="cat-strip" aria-labelledby="cats-h">
           <h2 id="cats-h" className="plain-h">Find what you need</h2>
@@ -225,6 +231,11 @@ export function Home() {
     ),
     open: (
       <>
+      {!loaded.open && (
+        <section aria-label="Open right now">
+          <SkeletonCards count={3} grid="open-grid" />
+        </section>
+      )}
       {open.length > 0 && (
         <section aria-labelledby="open-h">
           <div className="section-head">

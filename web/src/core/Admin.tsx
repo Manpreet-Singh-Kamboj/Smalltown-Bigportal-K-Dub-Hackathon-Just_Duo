@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { api, ApiError, useSession, SignInLink } from '@web-platform';
+import { api, ApiError, useSession, SignInLink, SkeletonLines } from '@web-platform';
 import { prettyDateTime } from './components';
 import { HomeLayoutEditor } from './HomeLayoutEditor';
 import { ThemeEditor } from './ThemeEditor';
@@ -196,7 +196,7 @@ function Queue() {
       <p role="status" aria-live="polite">{message}</p>
 
       {!items ? (
-        <p aria-busy="true">Loading...</p>
+        <SkeletonLines count={6} />
       ) : items.length === 0 ? (
         <p>{status === 'pending' ? 'All caught up. Nothing is waiting.' : 'Nothing decided yet.'}</p>
       ) : (
@@ -277,7 +277,7 @@ function History() {
       <p role="status" aria-live="polite">{message}</p>
 
       {!entries ? (
-        <p aria-busy="true">Loading...</p>
+        <SkeletonLines count={6} />
       ) : (
         <ul className="queue">
           {entries.map((e) => (
