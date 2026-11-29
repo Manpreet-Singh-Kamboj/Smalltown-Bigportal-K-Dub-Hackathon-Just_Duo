@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { api, CookieBanner, useModules, useModulesReady, useSession, SignInLink, ThemeScope, SkeletonPage } from '@web-platform';
 import { BusinessPage } from './core/BusinessPage';
@@ -41,6 +41,25 @@ export function App() {
   const modulesReady = useModulesReady();
   const { user, logout } = useSession();
   const [menuOpen, setMenuOpen] = useState(false);
+  const header = useRef<HTMLElement>(null);
+  // Phone menu: a tap anywhere outside the header closes it, and so does Escape (focus goes back to the Menu button).
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onDown = (e: PointerEvent) => {
+      if (header.current && !header.current.contains(e.target as Node)) setMenuOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      setMenuOpen(false);
+      header.current?.querySelector<HTMLButtonElement>('.menu-toggle')?.focus();
+    };
+    document.addEventListener('pointerdown', onDown);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('pointerdown', onDown);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [menuOpen]);
   const location = useLocation();
   const navigate = useNavigate();
   // If the email link lands on any other page (the mail provider falls back to the site's home address),
@@ -70,7 +89,7 @@ export function App() {
     <>
       <a className="skip-link" href="#main">Skip to content</a>
       <OfflineBanner />
-      <header className="site-header">
+      <header className="site-header" ref={header}>
         <Link to="/" className="brand"><span className="brand-mark" aria-hidden="true" />Fergie</Link>
         <button type="button" className="menu-toggle" aria-expanded={menuOpen} aria-controls="site-menu" onClick={() => setMenuOpen((o) => !o)}>
           {menuOpen ? 'Close' : 'Menu'}
