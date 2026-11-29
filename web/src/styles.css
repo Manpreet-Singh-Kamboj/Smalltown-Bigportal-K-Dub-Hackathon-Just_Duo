@@ -698,3 +698,28 @@ button { -webkit-appearance: none; appearance: none; }
 /* Landscape on a notched phone: keep text out from under the notch. The cookie notice clears the home bar. */
 body { padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-area-inset-right, 0px); }
 .consent { bottom: calc(1rem + env(safe-area-inset-bottom, 0px)); }
+
+/* One-time "swipe to go back" tip (core/SwipeHint.tsx). A sheet at the bottom on phones, above the page. */
+.swipe-tip-backdrop { position: fixed; inset: 0; z-index: 70; background: color-mix(in srgb, var(--ink) 45%, transparent); display: flex; align-items: flex-end; justify-content: center; padding: 1rem; padding-bottom: calc(1rem + env(safe-area-inset-bottom, 0px)); }
+.swipe-tip { width: 100%; max-width: 30rem; background: var(--surface); color: var(--ink); border: var(--border); border-radius: var(--radius); box-shadow: var(--press-lg); padding: 1.2rem 1.3rem 1.3rem; text-align: center; }
+.swipe-tip h2 { font-size: 1.35rem; margin: 0 0 1rem; }
+.swipe-tip-demos { display: flex; justify-content: center; gap: 1.5rem; margin-bottom: 1.2rem; }
+.swipe-tip figure { margin: 0; display: flex; flex-direction: column; align-items: center; gap: .5rem; flex: 1; max-width: 11rem; }
+.swipe-tip figcaption { display: flex; flex-direction: column; line-height: 1.35; }
+.swipe-tip figcaption span { color: var(--muted); }
+.swipe-tip > button { width: 100%; min-height: 48px; font-size: 1.1rem; }
+.swipe-phone { width: 80px; height: 130px; }
+.swipe-phone-body { fill: var(--paper); stroke: var(--ink); stroke-width: 3; }
+.swipe-phone-line { fill: var(--line); }
+.swipe-trail { stroke: var(--accent); stroke-width: 4; stroke-linecap: round; fill: none; }
+.swipe-dot { fill: var(--primary); }
+.swipe-arrow { stroke: var(--on-primary); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; fill: none; }
+.swipe-finger { animation: swipe-in 2.2s ease-in-out infinite; }
+.from-left .swipe-finger { --swipe-from: -28px; }
+.from-right .swipe-finger { --swipe-from: 28px; }
+@keyframes swipe-in {
+  0% { transform: translateX(var(--swipe-from)); opacity: 0; }
+  15% { opacity: 1; }
+  65% { transform: translateX(0); opacity: 1; }
+  100% { transform: translateX(0); opacity: 0; }
+}

@@ -41,6 +41,9 @@ export function track(event: {
   void api('/api/track', { method: 'POST', body: { sessionId: sessionId(), path: location.pathname, ...event } }).catch(() => {});
 }
 
+/** True once the person has answered the cookie question (so other one-time tips can wait until then). */
+export const cookieQuestionAnswered = () => readChoice() !== null;
+
 export function CookieBanner() {
   const [choice, setChoice] = useState<Choice | null | 'loading'>('loading');
   useEffect(() => setChoice(readChoice()), []);

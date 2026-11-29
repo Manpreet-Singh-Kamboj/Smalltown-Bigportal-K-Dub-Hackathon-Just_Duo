@@ -12,6 +12,8 @@ import { BoardFlyer, BusinessPoster } from './core/Print';
 import { ForgotPassword, ResetPassword } from './core/PasswordReset';
 import { Privacy } from './core/Privacy';
 import { InstallApp } from './core/InstallApp';
+import { SwipeHint } from './core/SwipeHint';
+import { ScrollToTop } from './core/ScrollToTop';
 // Rarely used pages load only when visited, so the first page stays small on a slow connection.
 const Admin = lazy(() => import('./core/Admin').then((m) => ({ default: m.Admin })));
 const AiHelp = lazy(() => import('./core/AiHelp').then((m) => ({ default: m.AiHelp })));
@@ -139,6 +141,8 @@ export function App() {
         <p>Fergie is a fictional town. This portal runs on its own domain and sends people to local businesses, not away from them.</p>
       </footer>
       <CookieBanner />
+      <SwipeHint />
+      <ScrollToTop />
     </>
   );
 }

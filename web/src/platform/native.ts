@@ -7,6 +7,8 @@ import { StatusBar, Style } from '@capacitor/status-bar';
  * this runs. The rest of the app just asks isNativeApp().
  */
 export const isNativeApp = () => Capacitor.isNativePlatform();
+/** 'ios' or 'android' inside the app, 'web' in a browser. */
+export const nativePlatform = () => Capacitor.getPlatform() as 'ios' | 'android' | 'web';
 
 export function startNativeApp() {
   if (!isNativeApp()) return;
