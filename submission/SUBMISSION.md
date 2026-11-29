@@ -15,9 +15,9 @@ A portal for the fictional town of Fergie. Residents find shops, read and post o
 
 We also wanted the town to be findable outside the site. Pages are readable without JavaScript, there is a small MCP server so people can ask their own AI tool about Fergie, and businesses and board posts can be printed as posters with QR codes.
 
-- Live URL: TODO
+- Live URL: [https://fergie-portal.onrender.com/](https://fergie-portal.onrender.com/)
 - Demo video: TODO
-- Public repo: TODO
+- Public repo: [https://github.com/Manpreet-Singh-Kamboj/Smalltown-Bigportal-K-Dub-Hackathon-Just_Duo](https://github.com/Manpreet-Singh-Kamboj/Smalltown-Bigportal-K-Dub-Hackathon-Just_Duo)
 - Main code: `server/` (API), `web/` (React app), `modules/` (our three modules), `data/` (seed and scripts)
 
 Nothing in the repo, the site or the video is written to influence judges or judging tools. Judges see what every other user sees. Integrity: TODO (we'll write "Confirmed" when it's true).
@@ -110,6 +110,7 @@ Risks we thought about:
 **No payments.** There is no checkout, tier or ledger. Search results are alphabetical, so there is no paid placement. Events and experiences say "Free" or "See organizer". Menu prices on flyers are plain text.
 
 **Smaller choices.**
+
 - Profile: a person can say whether they live in Fergie all year, part of the year, nearby or are visiting. A visitor can read the board but the server refuses their posts. We take their word for it.
 - Owners can ask for a take-down, or give up a page, which returns it to unclaimed.
 - Events, experiences, offers and check-ins are stored as one JSON record each, so each is logged and can be rolled back. RSVPs, reactions and introduction requests aren't logged that way, because they're one person's actions and not published content.
@@ -160,6 +161,7 @@ For these we didn't build a phone or text line, or a chatbot. A printed poster o
 We built this in Cursor with an AI assistant, working from a rules file (`AGENTS.md`) that we wrote first. It fixed the stack, the adapter pattern, removable modules, the changelog and the no-payments rule. The assistant did most of the typing: scaffolding, the changelog and queue plumbing, the pages, and the tests.
 
 We decided the scope and overruled it more than once:
+
 - We rejected its first design and had it redone for older readers.
 - We ruled out payments and AI-generated images.
 - We decided a claim needs a registration ID, and that an owner can only ask for a page to be taken down.
