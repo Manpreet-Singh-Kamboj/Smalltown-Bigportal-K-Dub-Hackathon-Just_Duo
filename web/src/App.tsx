@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, NavLink, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
-import { api, CookieBanner, useModules, useModulesReady, useSession, SignInLink } from '@web-platform';
+import { api, CookieBanner, useModules, useModulesReady, useSession, SignInLink, ThemeScope } from '@web-platform';
 import { BusinessPage } from './core/BusinessPage';
 import { Directory } from './core/Directory';
 import { Home } from './core/Home';
@@ -89,8 +89,8 @@ export function App() {
           <Route path="/board/:id/flyer" element={<BoardFlyer />} />
           <Route path="/business/:id/flyers/:flyerId/print" element={<FlyerPrint />} />
           <Route path="/business/:id/poster" element={<BusinessPoster />} />
-          {modules.flatMap((m) => m.routes).map((r) => (
-            <Route key={r.path} path={r.path} element={r.element} />
+          {modules.flatMap((m) => m.routes.map((r) => ({ ...r, m }))).map((r) => (
+            <Route key={r.path} path={r.path} element={<ThemeScope module={r.m.id}>{r.element}</ThemeScope>} />
           ))}
           <Route path="*" element={modulesReady ? <main><h1>Page not found</h1><Link to="/">Back to the home page</Link></main> : <main aria-busy="true"><p>Loading...</p></main>} />
         </Routes>

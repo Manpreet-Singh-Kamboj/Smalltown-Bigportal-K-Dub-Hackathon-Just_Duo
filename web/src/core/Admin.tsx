@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { api, ApiError, useSession, SignInLink } from '@web-platform';
 import { prettyDateTime } from './components';
 import { HomeLayoutEditor } from './HomeLayoutEditor';
+import { ThemeEditor } from './ThemeEditor';
 
 interface QueueItem {
   id: string;
@@ -55,7 +56,7 @@ const SOURCES: Record<string, string> = {
 
 export function Admin() {
   const { user } = useSession();
-  const [tab, setTab] = useState<'queue' | 'history' | 'layout'>(() => { const t = new URLSearchParams(window.location.search).get('tab'); return t === 'layout' || t === 'history' ? t : 'queue'; });
+  const [tab, setTab] = useState<'queue' | 'history' | 'layout' | 'design'>(() => { const t = new URLSearchParams(window.location.search).get('tab'); return t === 'layout' || t === 'history' || t === 'design' ? t : 'queue'; });
 
   useEffect(() => {
     document.title = 'Admin | Fergie';
@@ -76,8 +77,9 @@ export function Admin() {
         <button role="tab" aria-selected={tab === 'queue'} className={tab === 'queue' ? '' : 'ghost'} onClick={() => setTab('queue')}>Review queue</button>
         <button role="tab" aria-selected={tab === 'history'} className={tab === 'history' ? '' : 'ghost'} onClick={() => setTab('history')}>Change history</button>
         <button role="tab" aria-selected={tab === 'layout'} className={tab === 'layout' ? '' : 'ghost'} onClick={() => setTab('layout')}>Home page layout</button>
+        <button role="tab" aria-selected={tab === 'design'} className={tab === 'design' ? '' : 'ghost'} onClick={() => setTab('design')}>Site design</button>
       </div>
-      {tab === 'queue' ? <Queue /> : tab === 'history' ? <History /> : <HomeLayoutEditor />}
+      {tab === 'queue' ? <Queue /> : tab === 'history' ? <History /> : tab === 'design' ? <ThemeEditor /> : <HomeLayoutEditor />}
     </main>
   );
 }
@@ -284,7 +286,7 @@ function History() {
                 {prettyDateTime(e.createdAt)}, version {e.version}, {SOURCES[e.source] ?? e.source}
               </p>
               <h3>
-                {e.entityType === 'business' ? <Link to={`/business/${e.entityId}`}>{e.entityId}</Link> : e.entityType === 'home_layout' ? <Link to="/">Home page layout</Link> : `${e.entityType} ${e.entityId}`}: {e.fieldsChanged.filter((f) => f !== 'sources' && f !== 'last_updated').join(', ') || 'details'}
+                {e.entityType === 'business' ? <Link to={`/business/${e.entityId}`}>{e.entityId}</Link> : e.entityType === 'home_layout' ? <Link to="/">Home page layout</Link> : e.entityType === 'site_theme' ? 'Site design' : `${e.entityType} ${e.entityId}`}: {e.fieldsChanged.filter((f) => f !== 'sources' && f !== 'last_updated').join(', ') || 'details'}
               </h3>
               <p>
                 By {e.actor} ({e.actorRole}).{e.reason ? ` Reason: ${e.reason}.` : ''}

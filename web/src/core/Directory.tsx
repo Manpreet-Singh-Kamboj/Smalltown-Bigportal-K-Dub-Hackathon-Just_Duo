@@ -20,24 +20,16 @@ function ViewTabs({ view }: { view: string }) {
   );
 }
 
+/** One page for both views, so the heading, search box and tabs stay put when you switch. */
 export function Directory() {
   const [params] = useSearchParams();
   const view = params.get('view') === 'makers' ? 'makers' : 'shops';
-  useEffect(() => { if (view === 'makers') document.title = 'Makers and artists | Fergie'; }, [view]);
-  if (view === 'makers') {
-    return (
-      <main>
-        <section className="page-head"><h1>Makers and artists</h1></section>
-        <ViewTabs view={view} />
-        <MakersView />
-      </main>
-    );
-  }
-  return <Shops tabs={<ViewTabs view={view} />} />;
+  return <Shops view={view} tabs={<ViewTabs view={view} />} />;
 }
 
-function Shops({ tabs }: { tabs: ReactNode }) {
+function Shops({ tabs, view }: { tabs: ReactNode; view: string }) {
   const [params, setParams] = useSearchParams();
+  const makers = view === 'makers';
   const q = params.get('q') ?? '';
   const category = params.get('category') ?? '';
   const openOnly = params.get('open') === '1';
@@ -50,14 +42,27 @@ function Shops({ tabs }: { tabs: ReactNode }) {
   const [state, setState] = useState<'loading' | 'ready' | 'error'>('loading');
 
   useEffect(() => {
-    document.title = 'Shops and services | Fergie';
     api<{ categories: Category[] }>('/api/categories').then((d) => setCategories(d.categories)).catch(() => {});
     api<{ total: number; openNow: number }>('/api/town/summary').then(setTown).catch(() => {});
   }, []);
 
+  useEffect(() => { document.title = `${makers ? 'Makers and artists' : 'Shops and services'} | Fergie`; }, [makers]);
   useEffect(() => setDraft(q), [q]);
 
+  // Search 200ms after the person stops typing. The Search button and Enter still work right away.
   useEffect(() => {
+    const next = draft.trim();
+    if (next === q) return;
+    const t = setTimeout(() => {
+      const p = new URLSearchParams(window.location.search);
+      if (next) p.set('q', next); else p.delete('q');
+      setParams(p, { replace: true });
+    }, 200);
+    return () => clearTimeout(t);
+  }, [draft]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    if (makers) return;
     let live = true;
     setState('loading');
     const query = new URLSearchParams({ limit: String(PAGE) });
@@ -79,7 +84,7 @@ function Shops({ tabs }: { tabs: ReactNode }) {
     return () => {
       live = false;
     };
-  }, [q, category, openOnly]);
+  }, [q, category, openOnly, makers]);
 
   function update(next: Record<string, string | null>) {
     const p = new URLSearchParams(params);
@@ -102,9 +107,9 @@ function Shops({ tabs }: { tabs: ReactNode }) {
   return (
     <main>
       <section className="page-head">
-        <h1>Shops and services</h1>
+        <h1>{makers ? 'Makers and artists' : 'Shops and services'}</h1>
         <p className="lead">
-          {town ? `${town.openNow} of Fergie's ${town.total} places are open right now.` : 'Find what is open in Fergie.'}
+          {makers ? 'Search the painters, potters, writers and musicians who work in Fergie.' : town ? `${town.openNow} of Fergie's ${town.total} places are open right now.` : 'Find what is open in Fergie.'}
         </p>
         <form
           role="search"
@@ -114,9 +119,9 @@ function Shops({ tabs }: { tabs: ReactNode }) {
             update({ q: draft.trim() || null });
           }}
         >
-          <label htmlFor="q">Search by name, or by what you need</label>
+          <label htmlFor="q">{makers ? 'Search by name, craft or medium' : 'Search by name, or by what you need'}</label>
           <div className="search-row">
-            <input id="q" value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Bakery, plumber, vet, fiddle..." />
+            <input id="q" value={draft} onChange={(e) => setDraft(e.target.value)} placeholder={makers ? 'Painter, potter, fiddle, poet...' : 'Bakery, plumber, vet, fiddle...'} />
             <button>Search</button>
           </div>
         </form>
@@ -124,6 +129,7 @@ function Shops({ tabs }: { tabs: ReactNode }) {
 
       {tabs}
 
+      {makers ? <MakersView q={q} /> : (<>
       <section aria-label="Filter">
         <div className="chips" role="group" aria-label="Browse by category">
           <button className="chip" aria-pressed={!category} onClick={() => update({ category: null })}>
@@ -168,6 +174,7 @@ function Shops({ tabs }: { tabs: ReactNode }) {
           </>
         )}
       </section>
+      </>)}
     </main>
   );
 }

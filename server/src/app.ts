@@ -16,6 +16,8 @@ import { seoRoutes } from './core/routes/seo';
 import { qrRoutes } from './core/routes/qr';
 import { mcpRoutes } from './core/routes/mcp';
 import { homeRoutes } from './core/routes/home';
+import { themeRoutes } from './core/routes/theme';
+import { readTheme, registerThemeEntity } from './core/theme/store';
 import { registerHomeLayoutEntity } from './core/home/layout';
 import { authRoutes } from './core/routes/auth';
 import { systemRoutes } from './core/routes/system';
@@ -62,6 +64,7 @@ export async function buildApp() {
   registerBoardEntities();
   registerProfileEntity();
   registerHomeLayoutEntity();
+  registerThemeEntity();
   registerBoardQueueTypes();
   await app.register(businessRoutes);
   await app.register(ownerRoutes);
@@ -71,6 +74,7 @@ export async function buildApp() {
   await app.register(qrRoutes);
   await app.register(mcpRoutes);
   await app.register(homeRoutes);
+  await app.register(themeRoutes);
   await loadModules(app);
 
   // In production Fastify also serves the built React app, with server-side page metadata.
@@ -87,7 +91,9 @@ export async function buildApp() {
       const html = meta
         ? template.replace(/<title>.*?<\/title>/, '').replace('<!--SERVER_META-->', metaToHtml(meta)).replace('<!--SERVER_BODY-->', meta.bodyHtml ?? '')
         : template.replace('<!--SERVER_META-->', '').replace('<!--SERVER_BODY-->', '');
-      return reply.type('text/html').send(html);
+      // The saved site design is in the page itself, so it never flashes the wrong look first.
+      const { css } = await readTheme();
+      return reply.type('text/html').send(html.replace('</head>', `<style id="site-theme">${css}</style></head>`));
     });
   } else {
     app.setNotFoundHandler((_req, reply) => reply.code(404).send({ error: 'Not found' }));

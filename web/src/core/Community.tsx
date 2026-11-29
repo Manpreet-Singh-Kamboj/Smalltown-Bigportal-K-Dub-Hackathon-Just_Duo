@@ -73,18 +73,23 @@ const initials = (name: string) => name.split(/\s+/).map((p) => p[0]).slice(0, 2
 const TINTS = ['var(--tint)', '#f7e7bd', '#dcebdd', '#efe1ec', '#d9e8f0'];
 
 /** Fergie's artists and makers (shown inside the Shops and services page). Pictures are placeholders; no work is sold here. */
-export function MakersView() {
+export function MakersView({ q = '' }: { q?: string }) {
   const [d, setD] = useState<{ makers: Maker[]; examples: Example[] } | null>(null);
   useEffect(() => {
     api<typeof d>('/api/makers').then(setD);
   }, []);
+  const words = q.toLowerCase().split(/\s+/).filter(Boolean);
+  const shown = d?.makers.filter((m) => {
+    const hay = [m.name, m.discipline, m.bio, ...m.works.map((w) => `${w.title} ${w.medium}`)].join(' ').toLowerCase();
+    return words.every((w) => hay.includes(w));
+  });
   return (
     <>
-      <p className="lead">The painters, potters, writers and musicians who work in Fergie. Follow their own sites to see or buy their work.</p>
-      {!d ? <p>Loading...</p> : (
+      {!d || !shown ? <p>Loading...</p> : (
         <>
+          <h2 className="result-count">{shown.length === 0 ? 'Nobody matched' : `${shown.length} ${shown.length === 1 ? 'maker' : 'makers'}`}{q ? ' for your search' : ''}</h2>
           <ul className="card-grid">
-            {d.makers.map((m, i) => (
+            {shown.map((m, i) => (
               <li key={m.id} className="card">
                 <div className="maker-mark" style={{ background: TINTS[i % TINTS.length] }} aria-hidden="true">{initials(m.name)}</div>
                 <h2>{m.name}</h2>
@@ -95,7 +100,7 @@ export function MakersView() {
               </li>
             ))}
           </ul>
-          <section aria-labelledby="met-h">
+          {!q && <section aria-labelledby="met-h">
             <h2 id="met-h">Ten works from The Met's open collection</h2>
             <p className="muted">These are real public-domain pieces, shown as examples of what a local gallery could hold. They are not by Fergie's makers.</p>
             <ul className="met-strip">
@@ -108,7 +113,7 @@ export function MakersView() {
                 </li>
               ))}
             </ul>
-          </section>
+          </section>}
         </>
       )}
     </>

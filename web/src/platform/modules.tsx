@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { api } from './api';
+import { ThemeScope } from './theme';
 
 /** What a module's web/index.tsx exports. */
 export interface ModuleWeb {
@@ -52,7 +53,7 @@ export function Slot({ name, ...props }: { name: string } & Record<string, unkno
     <>
       {modules.map((m) => {
         const render = m.slots[name];
-        return render ? <div key={m.id}>{render(props)}</div> : null;
+        return render ? <div key={m.id}><ThemeScope module={m.id}>{render(props)}</ThemeScope></div> : null;
       })}
     </>
   );
