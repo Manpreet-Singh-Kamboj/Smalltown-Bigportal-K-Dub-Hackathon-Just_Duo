@@ -255,9 +255,8 @@ Cursor with an AI coding assistant wrote most of the code, under a rules file we
 - These rules only decide where to send people. The server still checks every request, so a wrong guess shows a normal "not allowed" page and gives no extra access.
 
 ## Forgot password (decisions)
-- **How it works.** "Forgot your password?" on the sign-in page asks for an email. If that email has an account, Supabase Auth emails a link to `/reset-password`; that page lets the person choose a new password. The answer on screen is the same whether or not the email has an account, so the form cannot be used to find out who is signed up. Requests are limited (3 per address and 10 per visitor per hour).
+- **How it works.** "Forgot your password?" on the sign-in page asks for an email. If that email has an account, Supabase Auth emails a link to `/reset-password`; that page lets the person choose a new password. The answer on screen is the same whether or not the email has an account, so the form cannot be used to find out who is signed up. Requests are limited (5 per address and 10 per visitor per hour).
 - **One exception to "we never send real email".** Our own messaging port still never sends email. The password-reset email is sent by Supabase Auth itself, and the app never sees the link. The Supabase calls are only in `server/platform/auth/provider.ts`, so another provider only needs to replace that file.
 - **Demo accounts cannot be reset.** Their passwords are fixed for the one-click buttons.
-- **If the link lands on the home page.** When the live address is missing from Supabase's Redirect URLs, the email link opens the site's home address with the token after the "#". The app notices a reset token on any page and passes it on to `/reset-password`, so the flow still works.
 - **Known tradeoff.** The reset link carries a short-lived Supabase token, and the new-password page uses that token as proof. It is read from the address once and removed from the address bar, but it is not a separate single-purpose token.
 

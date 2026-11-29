@@ -22,7 +22,7 @@ describe('forgot password', () => {
   });
   it('limits repeated requests for one address without changing the answer', async () => {
     const answers = [];
-    for (let i = 0; i < 6; i++) answers.push((await post('/api/auth/forgot', { email: 'repeat-test@example.org' })).json());
+    for (let i = 0; i < 8; i++) answers.push((await post('/api/auth/forgot', { email: 'repeat-test@example.org' })).json());
     expect(new Set(answers.map((x) => JSON.stringify(x))).size).toBe(1);
   });
 });

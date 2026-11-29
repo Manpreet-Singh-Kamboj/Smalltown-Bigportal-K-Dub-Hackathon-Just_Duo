@@ -71,7 +71,7 @@ export async function authRoutes(app: FastifyInstance) {
     const { email } = z.object({ email: z.string().email().max(200).transform((e) => e.toLowerCase()) }).parse(req.body);
     const sameAnswer = { ok: true, message: 'If that email has an account here, we have sent it a link to choose a new password. It can take a few minutes. Check your spam folder too.' };
     // The demo accounts have fixed passwords for the one-click buttons, so they cannot be reset.
-    if (DEMO_EMAILS.has(email) || tooMany(`email:${email}`, 3) || tooMany(`ip:${req.ip}`, 10)) return sameAnswer;
+    if (DEMO_EMAILS.has(email) || tooMany(`email:${email}`, 5) || tooMany(`ip:${req.ip}`, 10)) return sameAnswer;
     await requestPasswordReset(email, `${optional('PUBLIC_BASE_URL', 'http://localhost:5173').replace(/\/$/, '')}/reset-password`).catch(() => {});
     return sameAnswer;
   });
