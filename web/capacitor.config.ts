@@ -38,7 +38,9 @@ const config: CapacitorConfig = {
     errorPath: 'offline.html',
   },
   ios: {
-    contentInset: 'automatic',
+    // The page fills the screen and the header pads itself below the clock (see .site-header in styles.css).
+    // 'automatic' left a see-through strip at the top that the page scrolled under.
+    contentInset: 'never',
     backgroundColor: '#fffdf7',
   },
   android: {
