@@ -3,7 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { MakersView } from './Community';
 import { api, track } from '@web-platform';
 import { BusinessCard } from './components';
-import { LoadMore } from './LoadMore';
+import { Pagination, pageFrom } from './Pagination';
 import type { BusinessSummary, Category } from './types';
 
 const PAGE = 24;
@@ -33,6 +33,7 @@ function Shops({ tabs, view }: { tabs: ReactNode; view: string }) {
   const q = params.get('q') ?? '';
   const category = params.get('category') ?? '';
   const openOnly = params.get('open') === '1';
+  const page = pageFrom(params);
 
   const [draft, setDraft] = useState(q);
   const [categories, setCategories] = useState<Category[]>([]);
@@ -56,6 +57,7 @@ function Shops({ tabs, view }: { tabs: ReactNode; view: string }) {
     const t = setTimeout(() => {
       const p = new URLSearchParams(window.location.search);
       if (next) p.set('q', next); else p.delete('q');
+      p.delete('page');
       setParams(p, { replace: true });
     }, 200);
     return () => clearTimeout(t);
@@ -65,7 +67,7 @@ function Shops({ tabs, view }: { tabs: ReactNode; view: string }) {
     if (makers) return;
     let live = true;
     setState('loading');
-    const query = new URLSearchParams({ limit: String(PAGE) });
+    const query = new URLSearchParams({ limit: String(PAGE), offset: String((page - 1) * PAGE) });
     if (q) query.set('q', q);
     if (category) query.set('category', category);
     if (openOnly) query.set('open', '1');
@@ -84,21 +86,13 @@ function Shops({ tabs, view }: { tabs: ReactNode; view: string }) {
     return () => {
       live = false;
     };
-  }, [q, category, openOnly, makers]);
+  }, [q, category, openOnly, makers, page]);
 
   function update(next: Record<string, string | null>) {
     const p = new URLSearchParams(params);
     for (const [k, v] of Object.entries(next)) v ? p.set(k, v) : p.delete(k);
+    if (!('page' in next)) p.delete('page'); // a new search or filter starts at page 1
     setParams(p);
-  }
-
-  async function loadMore() {
-    const query = new URLSearchParams({ limit: String(PAGE), offset: String(items.length) });
-    if (q) query.set('q', q);
-    if (category) query.set('category', category);
-    if (openOnly) query.set('open', '1');
-    const d = await api<{ businesses: BusinessSummary[] }>(`/api/businesses?${query}`);
-    setItems((prev) => [...prev, ...d.businesses]);
   }
 
   const nameOf = (id: string) => categories.find((c) => c.id === id)?.name;
@@ -170,7 +164,7 @@ function Shops({ tabs, view }: { tabs: ReactNode; view: string }) {
                 <BusinessCard key={b.id} b={b} categoryName={nameOf(b.category)} />
               ))}
             </ul>
-            {items.length < total && <LoadMore onLoad={loadMore} label={`Show more (${total - items.length} left)`} />}
+            <Pagination page={page} total={total} pageSize={PAGE} onPage={(n) => update({ page: n > 1 ? String(n) : null })} />
           </>
         )}
       </section>

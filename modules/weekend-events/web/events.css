@@ -5,7 +5,7 @@
 .wk-date b { display: block; font-size: 1.7rem; font-family: var(--sign); }
 .wk-card h2, .wk-card h3 { margin: 0 0 .25rem; font-size: 1.3rem; border: 0; padding: 0; }
 .wk-card h2 a, .wk-card h3 a { text-decoration: none; color: var(--ink); }
-.wk-card h2 a:hover, .wk-card h3 a:hover { text-decoration: underline; }
+@media (hover: hover) { .wk-card h2 a:hover, .wk-card h3 a:hover { text-decoration: underline; } }
 .wk-meta { margin: 0; color: var(--muted); }
 .wk-badges { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .5rem; }
 .wk-badge { font-family: var(--mono); font-size: .85rem; padding: .15rem .6rem; border-radius: 6px; background: var(--tint); border: 1px solid var(--line); }

@@ -141,7 +141,7 @@ function ExperiencePage() {
   async function share() {
     track({ eventType: 'share', entityType: 'experience', entityId: id });
     if (navigator.share) await navigator.share({ title: d?.experience.title, url: location.href }).catch(() => undefined);
-    else { await navigator.clipboard.writeText(location.href); setMsg('Link copied.'); }
+    else { try { await navigator.clipboard.writeText(location.href); setMsg('Link copied.'); } catch { setMsg('Copy the address from your browser bar to share it.'); } }
   }
 
   if (missing) return <main><h1>We could not find that</h1><p><Link to="/community-connections">Back to Community Connections</Link></p></main>;

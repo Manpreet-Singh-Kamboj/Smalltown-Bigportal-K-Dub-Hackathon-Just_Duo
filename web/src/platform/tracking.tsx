@@ -23,7 +23,7 @@ function readChoice(): Choice | null {
 function sessionId() {
   let id = sessionStorage.getItem('fergie_sid');
   if (!id) {
-    id = crypto.randomUUID();
+    id = typeof crypto.randomUUID === 'function' ? crypto.randomUUID() : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
     sessionStorage.setItem('fergie_sid', id);
   }
   return id;

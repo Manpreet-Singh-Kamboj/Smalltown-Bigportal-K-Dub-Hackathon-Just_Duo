@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { api, ApiError, track, useSession, SignInLink } from '@web-platform';
-import { LoadMore } from './LoadMore';
+import { Pagination, pageFrom } from './Pagination';
 import { prettyDate, prettyDateTime, prettyPlace } from './components';
 
 export const KINDS: Record<string, string> = {
@@ -48,12 +48,15 @@ export function MembersOnly({ children }: { children: ReactNode }) {
   return <>{children}</>;
 }
 
+const BOARD_PAGE = 20;
+
 /** The community board: approved posts, newest first. */
 export function Board() {
   const { user } = useSession();
   const [params, setParams] = useSearchParams();
   const kind = params.get('kind') ?? '';
   const hood = params.get('neighbourhood') ?? '';
+  const page = pageFrom(params);
   const [q, setQ] = useState(params.get('q') ?? '');
   const [posts, setPosts] = useState<PostSummary[] | null>(null);
   const [total, setTotal] = useState(0);
@@ -61,23 +64,23 @@ export function Board() {
   const [unchecked, setUnchecked] = useState<{ id: string; kind: string; title: string; body: string; neighbourhood: string | null; created: string; author: string }[]>([]);
 
   const load = useCallback(
-    (offset: number) => {
-      const qs = new URLSearchParams({ limit: '20', offset: String(offset) });
+    () => {
+      const qs = new URLSearchParams({ limit: String(BOARD_PAGE), offset: String((page - 1) * BOARD_PAGE) });
       if (kind) qs.set('kind', kind);
       if (hood) qs.set('neighbourhood', hood);
       if (params.get('q')) qs.set('q', params.get('q')!);
       return api<{ total: number; posts: PostSummary[] }>(`/api/board?${qs}`).then((d) => {
         setTotal(d.total);
-        setPosts((old) => (offset ? [...(old ?? []), ...d.posts] : d.posts));
+        setPosts(d.posts);
       });
     },
-    [kind, hood, params],
+    [kind, hood, page, params],
   );
 
   useEffect(() => {
     document.title = 'Community board | Fergie';
     setPosts(null);
-    load(0);
+    load();
   }, [load]);
 
   useEffect(() => {
@@ -91,6 +94,7 @@ export function Board() {
     const next = new URLSearchParams(params);
     if (value) next.set(key, value);
     else next.delete(key);
+    if (key !== 'page') next.delete('page');
     setParams(next);
   };
 
@@ -166,7 +170,7 @@ export function Board() {
               </li>
             ))}
           </ul>
-          {posts.length < total && <LoadMore onLoad={() => load(posts.length)} label="Show more posts" />}
+          <Pagination page={page} total={total} pageSize={BOARD_PAGE} onPage={(n) => set('page', n > 1 ? String(n) : '')} />
         </>
       )}
     </main>

@@ -208,7 +208,7 @@ function EventPage() {
     const url = window.location.href;
     track({ eventType: 'share', entityType: 'event', entityId: id });
     if (navigator.share) await navigator.share({ title: d?.event.title, url }).catch(() => undefined);
-    else { await navigator.clipboard.writeText(url); setMsg('Link copied.'); }
+    else { try { await navigator.clipboard.writeText(url); setMsg('Link copied.'); } catch { setMsg('Copy the address from your browser bar to share it.'); } }
   }
 
   if (missing) return <main><h1>We could not find that event</h1><p><Link to="/events">See what is on</Link></p></main>;
