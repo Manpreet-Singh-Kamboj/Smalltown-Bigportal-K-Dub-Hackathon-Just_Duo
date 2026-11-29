@@ -13,7 +13,7 @@ function ViewTabs({ view }: { view: string }) {
   const [, setParams] = useSearchParams();
   const pick = (v: string) => setParams(v === 'makers' ? { view: 'makers' } : {});
   return (
-    <div className="wk-tabs" role="group" aria-label="What to browse">
+    <div className="wk-tabs view-tabs" role="group" aria-label="What to browse">
       <button type="button" className={view === 'makers' ? 'ghost' : ''} aria-pressed={view !== 'makers'} onClick={() => pick('shops')}>Shops and services</button>
       <button type="button" className={view === 'makers' ? '' : 'ghost'} aria-pressed={view === 'makers'} onClick={() => pick('makers')}>Makers and artists</button>
     </div>
@@ -40,6 +40,8 @@ function Shops({ tabs, view }: { tabs: ReactNode; view: string }) {
   const [town, setTown] = useState<{ total: number; openNow: number } | null>(null);
   const [items, setItems] = useState<BusinessSummary[]>([]);
   const [total, setTotal] = useState(0);
+  // How many results each category has for the current search and "open now" filter (null until loaded).
+  const [counts, setCounts] = useState<Record<string, number> | null>(null);
   const [state, setState] = useState<'loading' | 'ready' | 'error'>('loading');
 
   useEffect(() => {
@@ -71,11 +73,12 @@ function Shops({ tabs, view }: { tabs: ReactNode; view: string }) {
     if (q) query.set('q', q);
     if (category) query.set('category', category);
     if (openOnly) query.set('open', '1');
-    api<{ total: number; businesses: BusinessSummary[] }>(`/api/businesses?${query}`)
+    api<{ total: number; businesses: BusinessSummary[]; categoryCounts: Record<string, number> }>(`/api/businesses?${query}`)
       .then((d) => {
         if (!live) return;
         setItems(d.businesses);
         setTotal(d.total);
+        setCounts(d.categoryCounts);
         setState('ready');
         if (q) track({ eventType: 'search', meta: { query: q, results: d.total, category: category || undefined } });
       })
@@ -131,7 +134,7 @@ function Shops({ tabs, view }: { tabs: ReactNode; view: string }) {
           </button>
           {categories.map((c) => (
             <button key={c.id} className="chip" aria-pressed={category === c.id} onClick={() => update({ category: c.id })}>
-              {c.name} <span className="chip-count">{c.count}</span>
+              {c.name} <span className="chip-count">{counts ? counts[c.id] ?? 0 : c.count}</span>
             </button>
           ))}
         </div>

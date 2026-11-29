@@ -89,6 +89,7 @@ export async function boardRoutes(app: FastifyInstance) {
           body: p.body,
           neighbourhood: p.neighbourhood,
           created: p.created,
+          storyUrl: p.storyUrl ?? null,
           author: p.postingAs?.kind === 'business' ? bizNames.get(p.postingAs.id) ?? 'A local business' : (r.authorId && who.get(r.authorId)) || 'A neighbour',
           postedAsBusiness: p.postingAs?.kind === 'business' ? p.postingAs.id : null,
           replies: replyCount.get(r.id) ?? 0,
@@ -155,6 +156,7 @@ export async function boardRoutes(app: FastifyInstance) {
         body: p.body,
         neighbourhood: p.neighbourhood,
         created: p.created,
+        storyUrl: p.storyUrl ?? null,
         status: p.status,
         rejectionReason: p.status === 'rejected' ? p.rejectionReason : null,
         author: label(p.postingAs, row.authorId),
@@ -189,6 +191,17 @@ export async function boardRoutes(app: FastifyInstance) {
     body: z.string().trim().min(3, 'Say a little more').max(2000),
     neighbourhood: z.string().regex(/^[a-z-]+$/).max(40).nullish(),
     postAsBusiness: z.string().max(100).nullish(),
+    // Only for Local news. Only http(s), so a link can never run code in someone's browser.
+    storyUrl: z.preprocess(
+      (v) => (typeof v === 'string' && v.trim() === '' ? null : v),
+      z
+        .string()
+        .trim()
+        .max(500)
+        .url('Enter the full web address, starting with https://')
+        .refine((u) => /^https?:\/\//i.test(u), 'Only web links (https://) are allowed')
+        .nullish(),
+    ),
   });
   app.post('/api/board', { preHandler: requireResident }, async (req) => {
     const input = newPost.parse(req.body);
@@ -210,11 +223,21 @@ export async function boardRoutes(app: FastifyInstance) {
       authorId: req.user!.id,
       postingAs,
       links: [],
+      storyUrl: input.kind === 'local_news' ? input.storyUrl ?? null : null,
       created: new Date().toISOString(),
       status: 'pending',
       holdReason: 'new_post',
       rejectionReason: null,
     };
+    // An admin's post goes up straight away: admins are the ones who approve posts, so it doesn't wait in the queue.
+    // It is still logged in the change history and can be rolled back.
+    if (req.user!.role === 'admin') {
+      await applyChange({
+        entityType: 'board_post', entityId: id, actor: { id: req.user!.id, role: 'admin' }, source: 'admin_post', reason: 'Posted by an admin',
+        change: () => ({ ...record, status: 'approved', holdReason: null }) as never,
+      });
+      return { id, status: 'approved' };
+    }
     await db.transaction(async (tx) => {
       const [item] = await tx
         .insert(reviewQueue)
@@ -222,7 +245,7 @@ export async function boardRoutes(app: FastifyInstance) {
           itemType: 'board_post',
           entityType: 'board_post',
           entityId: id,
-          payload: { kind: 'board_post', details: `${input.title}: ${input.body.slice(0, 300)}`, post_id: id, submitted: record.created, status: 'pending' },
+          payload: { kind: 'board_post', details: `${input.title}: ${input.body.slice(0, 300)}${record.storyUrl ? ` (link: ${record.storyUrl})` : ''}`, post_id: id, submitted: record.created, status: 'pending' },
           submittedBy: req.user!.id,
         })
         .returning();

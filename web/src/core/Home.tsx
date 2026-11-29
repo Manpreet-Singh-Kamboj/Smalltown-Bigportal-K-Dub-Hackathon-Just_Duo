@@ -1,9 +1,8 @@
-import { Fragment, useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import { Fragment, useEffect, useRef, useState, type FormEvent, type PointerEvent, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { api, Slot, useModules, useSession, SkeletonTiles, SkeletonCards } from '@web-platform';
-import { BusinessCard, prettyDate, prettyPlace } from './components';
+import { api, Slot, useModules, useSession, SkeletonTiles } from '@web-platform';
+import { prettyDate, prettyPlace } from './components';
 import { Rail } from './Rail';
-import type { BusinessSummary } from './types';
 
 interface Place { id: string; name: string; kind: string; landmark: boolean; description: string; accessible?: string; capacity?: number | null; address?: { neighbourhood?: string } }
 interface TownInfo {
@@ -15,7 +14,16 @@ interface TownInfo {
 }
 interface Photo { id: string; file: string; alt: string; caption: string; artist: string; license: string; license_url: string | null; source: { url: string } }
 interface Notice { id: string; kind: string; issued: string; text: string; street?: string | null }
-interface Story { id: string; headline: string; summary: string; url: string; outlet: string; published: string; section: string }
+interface Story { id: string; headline: string; summary: string; url: string; outlet: string; published: string; section: string; fromBoard?: boolean }
+interface BoardNews { id: string; title: string; body: string; created: string; author: string; storyUrl: string | null }
+
+/**
+ * A "Local news" post from the community board, shaped like a newspaper story for the news cards.
+ * With a link to the full story, the card goes there ("Read full story"); without one, it opens the board post ("Read the post").
+ */
+const boardStory = (p: BoardNews): Story => ({
+  id: `board-${p.id}`, headline: p.title, summary: p.body, url: p.storyUrl ?? `/board/${p.id}`, outlet: p.author, published: p.created, section: 'From the community board', fromBoard: !p.storyUrl,
+});
 
 // Used until the saved layout arrives. The server's list is the real one.
 const DEFAULT_ORDER = ['hero', 'categories', 'about', 'modules', 'year', 'open', 'photos', 'news', 'paths', 'places', 'hoods'];
@@ -57,6 +65,23 @@ function NewsStage({ stories }: { stories: Story[] }) {
   const n = stories.length;
   const go = (to: number) => setAt(((to % n) + n) % n); // wraps round, so it never ends
   const half = Math.floor(n / 2);
+  // Swipe left or right on the cards (finger, pen or mouse drag) to move one story. Up and down still scroll the page.
+  const start = useRef<{ x: number; y: number } | null>(null);
+  const swiped = useRef(false);
+  const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
+    start.current = { x: e.clientX, y: e.clientY };
+    swiped.current = false;
+  };
+  const onPointerUp = (e: PointerEvent<HTMLDivElement>) => {
+    const from = start.current;
+    start.current = null;
+    if (!from) return;
+    const dx = e.clientX - from.x;
+    const dy = e.clientY - from.y;
+    if (Math.abs(dx) < 40 || Math.abs(dx) < Math.abs(dy) * 1.2) return;
+    swiped.current = true; // so the click that can follow a mouse drag doesn't also open a card or link
+    go(dx < 0 ? at + 1 : at - 1);
+  };
   return (
     <div
       className="stage"
@@ -69,7 +94,14 @@ function NewsStage({ stories }: { stories: Story[] }) {
         if (e.key === 'ArrowLeft') go(at - 1);
       }}
     >
-      <div className="stage-track">
+      <div
+        className="stage-track"
+        onPointerDown={onPointerDown}
+        onPointerUp={onPointerUp}
+        onPointerCancel={() => { start.current = null; }}
+        onDragStart={(e) => e.preventDefault()}
+        onClickCapture={(e) => { if (swiped.current) { e.preventDefault(); e.stopPropagation(); swiped.current = false; } }}
+      >
         {stories.map((s, i) => {
           const off = ((i - at + n + half) % n) - half; // shortest way round the circle
           if (Math.abs(off) > 2) return null;
@@ -89,7 +121,11 @@ function NewsStage({ stories }: { stories: Story[] }) {
               <p className="stage-tag">{s.section}</p>
               <h3>{s.headline}</h3>
               <p className="stage-sum">{s.summary}</p>
-              <a className="stage-read" href={s.url} target="_blank" rel="noopener noreferrer" tabIndex={active ? 0 : -1}>Read full story &rarr;</a>
+              {s.fromBoard ? (
+                <Link className="stage-read" to={s.url} tabIndex={active ? 0 : -1}>Read the post &rarr;</Link>
+              ) : (
+                <a className="stage-read" href={s.url} target="_blank" rel="noopener noreferrer nofollow ugc" tabIndex={active ? 0 : -1}>Read full story &rarr;</a>
+              )}
             </article>
           );
         })}
@@ -107,8 +143,8 @@ export function Home() {
   const navigate = useNavigate();
   const modules = useModules();
   const [data, setData] = useState<{ town: TownInfo; notices: Notice[]; stories: Story[]; photos: Photo[] } | null>(null);
-  const [summary, setSummary] = useState<{ total: number; openNow: number } | null>(null);
-  const [open, setOpen] = useState<BusinessSummary[]>([]);
+  const [boardNews, setBoardNews] = useState<Story[]>([]);
+  const [summary, setSummary] = useState<{ total: number; openNow: number; openByCategory: { id: string; name: string; open: number }[] } | null>(null);
   const [cats, setCats] = useState<{ id: string; name: string; count: number }[]>([]);
   const [loaded, setLoaded] = useState({ cats: false, open: false });
   const [tab, setTab] = useState<'notices' | 'news'>('notices');
@@ -119,10 +155,11 @@ export function Home() {
   useEffect(() => {
     document.title = 'Fergie, the Stone Town on the Bannock';
     api<typeof data>('/api/town').then(setData).catch(() => {});
-    api<typeof summary>('/api/town/summary').then(setSummary).catch(() => {});
+    // Approved "Local news" posts from the community board join the newspaper headlines.
+    api<{ posts: BoardNews[] }>('/api/board?kind=local_news&limit=6').then((d) => setBoardNews(d.posts.map(boardStory))).catch(() => {});
+    api<typeof summary>('/api/town/summary').then(setSummary).catch(() => {}).finally(() => setLoaded((l) => ({ ...l, open: true })));
     api<{ layout: typeof layout }>('/api/home-layout').then((d) => setLayout(d.layout)).catch(() => {});
     api<{ categories: { id: string; name: string; count: number }[] }>('/api/categories').then((d) => setCats(d.categories)).catch(() => {}).finally(() => setLoaded((l) => ({ ...l, cats: true })));
-    api<{ businesses: BusinessSummary[] }>('/api/businesses?open=1&limit=12').then((d) => setOpen(d.businesses)).catch(() => {}).finally(() => setLoaded((l) => ({ ...l, open: true })));
   }, []);
 
   function search(e: FormEvent) {
@@ -131,6 +168,8 @@ export function Home() {
   }
 
   const town = data?.town;
+  // Newest first, whether from a newspaper or a neighbour. At most 8 cards.
+  const stories = [...boardNews, ...(data?.stories ?? [])].sort((a, b) => b.published.localeCompare(a.published)).slice(0, 8);
   const photoById = Object.fromEntries((data?.photos ?? []).map((p) => [p.id, p]));
   const thisMonth = new Date().getMonth() + 1;
 
@@ -233,18 +272,30 @@ export function Home() {
       <>
       {!loaded.open && (
         <section aria-label="Open right now">
-          <SkeletonCards count={3} grid="open-grid" />
+          <SkeletonTiles />
         </section>
       )}
-      {open.length > 0 && (
+      {summary && (
         <section aria-labelledby="open-h">
           <div className="section-head">
             <h2 id="open-h">Open right now</h2>
             <Link to="/directory?open=1">See everything that's open</Link>
           </div>
-          <ul className="open-grid">
-            {open.slice(0, 6).map((b) => <BusinessCard key={b.id} b={b} />)}
-          </ul>
+          {/* Categories, not businesses: every business is treated the same, so none is picked out here. */}
+          {summary.openNow === 0 ? (
+            <p>Nothing is open right now. <Link to="/directory">Browse every shop and service</Link> to see their hours.</p>
+          ) : (
+            <ul className="open-cats">
+              {summary.openByCategory.filter((c) => c.open > 0).map((c, i) => (
+                <li key={c.id}>
+                  <Link className={`cat-tile tone-${i % 4}`} to={`/directory?category=${c.id}&open=1`}>
+                    <strong>{c.name}</strong>
+                    <span>{c.open} open now</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
         </section>
       )}
       </>
@@ -275,7 +326,7 @@ export function Home() {
     ),
     news: (
       <>
-      {data && (data.notices.length > 0 || data.stories.length > 0) && (
+      {data && (data.notices.length > 0 || stories.length > 0) && (
         <section aria-labelledby="news-h">
           <div className="section-head">
             <h2 id="news-h">What's happening</h2>
@@ -297,8 +348,8 @@ export function Home() {
             </ul>
           ) : (
             <div role="tabpanel" id="panel-news" aria-labelledby="tab-news">
-              <p className="muted">Headlines from Fergie's own newspapers. Each one takes you to the paper's site.</p>
-              <NewsStage stories={data.stories} />
+              <p className="muted">Headlines from Fergie's own newspapers, and news neighbours share on the community board. <Link to="/board/new?kind=local_news">Share local news</Link></p>
+              <NewsStage stories={stories} />
             </div>
           )}
         </section>

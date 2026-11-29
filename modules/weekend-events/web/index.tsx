@@ -120,7 +120,7 @@ function Hub() {
       <div className="wk-tabs" role="group" aria-label="When">
         <button type="button" className={scope === 'weekend' ? '' : 'ghost'} aria-pressed={scope === 'weekend'} onClick={() => set('scope', '')}>This weekend</button>
         <button type="button" className={scope === 'upcoming' ? '' : 'ghost'} aria-pressed={scope === 'upcoming'} onClick={() => set('scope', 'upcoming')}>Coming up</button>
-        <Link className="button ghost" to="/events/new">Suggest an event</Link>
+        <Link className="button ghost" to="/events/new">{user?.role === 'admin' ? 'Add an event' : 'Suggest an event'}</Link>
       </div>
       <ul className="chips" aria-label="Kind of event">
         <li><button type="button" className="chip" aria-pressed={!type} onClick={() => set('type', '')}>All</button></li>
@@ -286,16 +286,24 @@ function Suggest() {
   const { user } = useSession();
   const navigate = useNavigate();
   const [error, setError] = useState('');
-  const [done, setDone] = useState(false);
-  useEffect(() => { document.title = 'Suggest an event | Fergie'; }, []);
+  const [done, setDone] = useState<null | { published?: boolean; id?: string }>(null);
+  const isAdmin = user?.role === 'admin';
+  useEffect(() => { document.title = `${user?.role === 'admin' ? 'Add an event' : 'Suggest an event'} | Fergie`; }, [user]);
 
   if (!user) return <main><h1>Suggest an event</h1><p><SignInLink>Sign in</SignInLink> to suggest an event.</p></main>;
   if (done)
     return (
       <main>
         <h1>Thank you</h1>
-        <p>An admin will check your event before it appears. You can follow it under "Events you suggested" on the Things to do page.</p>
-        <p><button type="button" onClick={() => navigate('/events')}>Back to events</button></p>
+        {done.published ? (
+          <p>The event is published now. Events added by admins don't wait for review.</p>
+        ) : (
+          <p>An admin will check your event before it appears. You can follow it under "Events you suggested" on the Things to do page.</p>
+        )}
+        <p>
+          {done.published && done.id && <><button type="button" onClick={() => navigate(`/events/${done.id}`)}>See the event</button>{' '}</>}
+          <button type="button" className={done.published ? 'ghost' : ''} onClick={() => navigate('/events')}>Back to events</button>
+        </p>
       </main>
     );
 
@@ -304,11 +312,11 @@ function Suggest() {
     const f = new FormData(ev.currentTarget);
     setError('');
     try {
-      await api('/api/m/weekend-events/events', {
+      const r = await api<{ ok: boolean; published?: boolean; id?: string }>('/api/m/weekend-events/events', {
         method: 'POST',
         body: { title: f.get('title'), type: f.get('type'), date: f.get('date'), startTime: f.get('startTime'), endTime: f.get('endTime') || '', locationText: f.get('locationText'), description: f.get('description'), isFree: f.get('isFree') === 'yes' },
       });
-      setDone(true);
+      setDone(r);
     } catch (e) {
       setError(e instanceof ApiError ? e.message : 'That did not work. Check the form and try again.');
     }
@@ -316,7 +324,8 @@ function Suggest() {
 
   return (
     <main>
-      <h1>Suggest an event</h1>
+      <h1>{isAdmin ? 'Add an event' : 'Suggest an event'}</h1>
+      {isAdmin && <p>As an admin, your event is published as soon as you send it.</p>}
       <form onSubmit={submit} className="stack">
         <label>Name of the event<input name="title" required minLength={3} maxLength={120} /></label>
         <label>Kind of event
@@ -331,7 +340,7 @@ function Suggest() {
           <select name="isFree" defaultValue="yes"><option value="yes">Free</option><option value="no">There is a cost</option></select>
         </label>
         {error ? <p role="alert" className="error">{error}</p> : null}
-        <button type="submit">Send for review</button>
+        <button type="submit">{isAdmin ? 'Publish event' : 'Send for review'}</button>
       </form>
     </main>
   );

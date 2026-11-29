@@ -45,7 +45,9 @@ export async function api<T = unknown>(path: string, init: { method?: string; bo
       }
       // A server hiccup on a read is worth another try.
       if (res.status >= 502 && res.status <= 504 && attempt < tries) throw new TypeError('The server is busy');
-      if (!res.ok) throw new ApiError(data?.error ?? `Request failed (${res.status})`, res.status, data);
+      // For a form the server turned down, show its specific message (like "Enter the full web address") instead of "Invalid input".
+      const detail = (data as { issues?: { message?: string }[] } | null)?.issues?.[0]?.message;
+      if (!res.ok) throw new ApiError(detail ?? data?.error ?? `Request failed (${res.status})`, res.status, data);
       return data as T;
     } catch (e) {
       if (e instanceof ApiError) throw e;

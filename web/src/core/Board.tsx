@@ -10,6 +10,7 @@ export const KINDS: Record<string, string> = {
   looking_for: 'Looking for',
   help_offered: 'Help offered',
   event: 'Event',
+  local_news: 'Local news',
   general: 'General',
 };
 const NEIGHBOURHOODS = ['downtown', 'mill-flats', 'north-ward', 'bardsley-corners', 'orchard-hill', 'rural'];
@@ -183,8 +184,13 @@ export function BoardNew() {
   const navigate = useNavigate();
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  const [done, setDone] = useState(false);
+  const [done, setDone] = useState<null | { id: string; status: string }>(null);
   const [mineBiz, setMineBiz] = useState<{ id: string; name: string }[]>([]);
+  // Opening the form from "Share local news" on the home page picks Local news for you.
+  const [kind, setKind] = useState(() => {
+    const k = new URLSearchParams(window.location.search).get('kind') ?? '';
+    return KINDS[k] ? k : 'general';
+  });
 
   useEffect(() => {
     document.title = 'Write a post | Fergie';
@@ -199,13 +205,14 @@ export function BoardNew() {
       </main>
     );
 
+
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const f = new FormData(e.currentTarget);
     setBusy(true);
     setError('');
     try {
-      await api('/api/board', {
+      const r = await api<{ id: string; status: string }>('/api/board', {
         method: 'POST',
         body: {
           kind: f.get('kind'),
@@ -213,9 +220,10 @@ export function BoardNew() {
           body: f.get('body'),
           neighbourhood: f.get('neighbourhood') || null,
           postAsBusiness: f.get('postAsBusiness') || null,
+          storyUrl: f.get('storyUrl') || null,
         },
       });
-      setDone(true);
+      setDone(r);
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'That did not work. Try again.');
     } finally {
@@ -227,8 +235,15 @@ export function BoardNew() {
     return (
       <main>
         <h1>Thank you</h1>
-        <p>Your post is waiting for an admin to check it. Most posts are looked at within a day. You can see where it stands at the top of the board.</p>
-        <p><button type="button" onClick={() => navigate('/board')}>Back to the board</button></p>
+        {done.status === 'approved' ? (
+          <p>Your post is on the board now. Posts by admins don't wait for review.</p>
+        ) : (
+          <p>Your post is waiting for an admin to check it. Most posts are looked at within a day. You can see where it stands at the top of the board.</p>
+        )}
+        <p>
+          {done.status === 'approved' && <><button type="button" onClick={() => navigate(`/board/${done.id}`)}>See your post</button>{' '}</>}
+          <button type="button" className={done.status === 'approved' ? 'ghost' : ''} onClick={() => navigate('/board')}>Back to the board</button>
+        </p>
       </main>
     );
 
@@ -238,12 +253,19 @@ export function BoardNew() {
       <form onSubmit={submit} className="stack">
         <label>
           What kind of post is it?
-          <select name="kind" required defaultValue="general">
+          <select name="kind" required value={kind} onChange={(e) => setKind(e.target.value)}>
             {Object.entries(KINDS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
           </select>
         </label>
         <label>Title<input name="title" type="text" required minLength={3} maxLength={120} /></label>
         <label>Your post<textarea name="body" required minLength={3} maxLength={2000} rows={6} /></label>
+        {kind === 'local_news' && (
+          <label>
+            Link to the full story (optional)
+            <input name="storyUrl" type="url" inputMode="url" maxLength={500} placeholder="https://..." />
+            <span className="muted">If the story is on a newspaper's or group's website, paste its address here.</span>
+          </label>
+        )}
         <label>
           Where in Fergie? (optional)
           <select name="neighbourhood" defaultValue="">
@@ -262,7 +284,7 @@ export function BoardNew() {
         )}
         <p className="muted">Please do not post phone numbers, addresses or other private details about people.</p>
         {error && <p role="alert" className="error">{error}</p>}
-        <button type="submit" disabled={busy}>Send for review</button>
+        <button type="submit" disabled={busy}>{user.role === 'admin' ? 'Post now' : 'Send for review'}</button>
       </form>
     </main>
   );
@@ -281,7 +303,7 @@ interface Reply {
 }
 interface PostDetail {
   post: {
-    id: string; kind: string; title: string; body: string; neighbourhood: string | null; created: string; status: string;
+    id: string; kind: string; title: string; body: string; neighbourhood: string | null; created: string; status: string; storyUrl: string | null;
     rejectionReason: string | null; author: string; mine: boolean; reactions: { counts: Record<string, number>; mine: string[] };
   };
   replies: Reply[];
@@ -452,6 +474,9 @@ export function BoardPost() {
         <h1>{post.title}</h1>
         <p className="muted">{post.author}, {prettyDateTime(post.created)}</p>
         <p className="lead" style={{ whiteSpace: 'pre-wrap' }}>{post.body}</p>
+        {post.storyUrl && (
+          <p><a className="button ghost" href={post.storyUrl} target="_blank" rel="noopener noreferrer nofollow ugc">Read full story &rarr;</a></p>
+        )}
         {post.status === 'approved' && (
           <>
             <Reactions targetKind="post" targetId={post.id} kind={post.kind} data={post.reactions} mine={post.mine} onChanged={load} />

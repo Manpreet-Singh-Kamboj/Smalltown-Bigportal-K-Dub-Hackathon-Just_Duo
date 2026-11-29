@@ -69,28 +69,44 @@ export async function businessRoutes(app: FastifyInstance) {
   app.get('/api/businesses', async (req) => {
     const { q, category, open, limit, offset } = listQuery.parse(req.query);
     const terms = (q ?? '').toLowerCase().split(/\s+/).filter(Boolean).slice(0, 6);
-    const where = and(
-      isNull(businesses.deletedAt),
-      shown,
-      category ? eq(businesses.category, category) : undefined,
-      ...terms.map((t) => ilike(businesses.searchText, `%${escapeLike(t)}%`)),
-    );
+    // The category filter is applied after loading, so we can also count every category for this
+    // search: the category chips then show how many results each one has, not the town-wide total.
+    const where = and(isNull(businesses.deletedAt), shown, ...terms.map((t) => ilike(businesses.searchText, `%${escapeLike(t)}%`)));
     const rows = await db.select({ data: businesses.data }).from(businesses).where(where).orderBy(asc(businesses.name));
-    const all = rows.map((r) => summary(r.data as BusinessRecord));
-    const matching = open ? all.filter((b) => b.now.open === true) : all;
+    const searched = rows.map((r) => summary(r.data as BusinessRecord));
+    const forCounts = open ? searched.filter((b) => b.now.open === true) : searched;
+    const categoryCounts: Record<string, number> = {};
+    for (const b of forCounts) categoryCounts[b.category as string] = (categoryCounts[b.category as string] ?? 0) + 1;
+
+    const inCategory = category ? searched.filter((b) => b.category === category) : searched;
+    const matching = open ? inCategory.filter((b) => b.now.open === true) : inCategory;
     return {
       total: matching.length,
-      openCount: all.filter((b) => b.now.open === true).length,
+      openCount: inCategory.filter((b) => b.now.open === true).length,
+      categoryCounts,
       businesses: matching.slice(offset, offset + limit),
     };
   });
 
+  // Town-wide numbers, plus how many places are open right now in each category (alphabetical).
+  // The home page shows categories rather than a handful of businesses, so no business is put ahead of another.
   app.get('/api/town/summary', async () => {
-    const rows = await db.select({ data: businesses.data }).from(businesses).where(and(isNull(businesses.deletedAt), shown));
+    const [rows, cats] = await Promise.all([
+      db.select({ data: businesses.data, category: businesses.category }).from(businesses).where(and(isNull(businesses.deletedAt), shown)),
+      db.select({ id: categories.id, name: categories.name }).from(categories).orderBy(asc(categories.name)),
+    ]);
     const now = new Date();
+    const openIn: Record<string, number> = {};
+    let openNow = 0;
+    for (const r of rows) {
+      if (openStatus(r.data as never, now).open !== true) continue;
+      openNow++;
+      openIn[r.category] = (openIn[r.category] ?? 0) + 1;
+    }
     return {
       total: rows.length,
-      openNow: rows.filter((r) => openStatus(r.data as never, now).open === true).length,
+      openNow,
+      openByCategory: cats.map((c) => ({ id: c.id, name: c.name, open: openIn[c.id] ?? 0 })),
     };
   });
 

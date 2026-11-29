@@ -1,20 +1,31 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
+import { api, SkeletonLines } from '@web-platform';
+import { DEFAULT_PRIVACY_TEXT, PolicyText } from './PolicyText';
 
-/** Placeholder. The real privacy policy is still to be written (TBD); sign-up already asks people to accept it. */
+/** The privacy policy. An admin writes it in Admin, Privacy policy; until then a short placeholder shows. */
 export function Privacy() {
+  const [data, setData] = useState<{ text: string | null; updatedAt: string | null } | null>(null);
+
   useEffect(() => {
     document.title = 'Privacy policy | Fergie';
+    api<{ text: string | null; updatedAt: string | null }>('/api/privacy')
+      .then(setData)
+      .catch(() => setData({ text: null, updatedAt: null }));
   }, []);
+
   return (
     <main>
       <h1>Privacy policy</h1>
-      <p><strong>To be written.</strong> The full privacy policy for the Fergie portal is not ready yet.</p>
-      <p>Until it is, this is how the site already works:</p>
-      <ul>
-        <li>Your email address and profile are private. Other people see only the name you choose.</li>
-        <li>Businesses and hosts see numbers for groups of people, never who you are.</li>
-        <li>We don't sell your details or show you ads.</li>
-      </ul>
+      {!data ? (
+        <SkeletonLines count={5} />
+      ) : (
+        <>
+          <PolicyText text={data.text ?? DEFAULT_PRIVACY_TEXT} />
+          {data.text && data.updatedAt && (
+            <p className="muted">Last updated {new Date(data.updatedAt).toLocaleDateString('en-CA', { year: 'numeric', month: 'long', day: 'numeric' })}.</p>
+          )}
+        </>
+      )}
     </main>
   );
 }

@@ -31,8 +31,9 @@ export async function adminRoutes(app: FastifyInstance) {
       .limit(100);
 
     const peopleIds = [...new Set(rows.flatMap((r) => [r.submittedBy, r.decidedBy]).filter((x): x is string => !!x))];
-    const people = peopleIds.length ? await db.select({ id: users.id, name: users.displayName }).from(users).where(inArray(users.id, peopleIds)) : [];
+    const people = peopleIds.length ? await db.select({ id: users.id, name: users.displayName, role: users.role }).from(users).where(inArray(users.id, peopleIds)) : [];
     const nameOf = new Map(people.map((p) => [p.id, p.name]));
+    const admins = new Set(people.filter((p) => p.role === 'admin').map((p) => p.id));
 
     const bizIds = [...new Set(rows.filter((r) => r.entityType === 'business').map((r) => r.entityId))];
     const bizRows = bizIds.length ? await db.select({ id: businesses.id, name: businesses.name, data: businesses.data }).from(businesses).where(inArray(businesses.id, bizIds)) : [];
@@ -53,6 +54,8 @@ export async function adminRoutes(app: FastifyInstance) {
           entityId: r.entityId,
           entityName: b?.name ?? null,
           submittedBy: r.submittedBy ? nameOf.get(r.submittedBy) ?? 'Unknown' : 'Unknown',
+          // Admins can't be blocked, so the queue doesn't offer "Spam" on their items.
+          canBlock: !!r.submittedBy && !admins.has(r.submittedBy),
           submittedAt: r.createdAt,
           decidedBy: r.decidedBy ? nameOf.get(r.decidedBy) ?? null : null,
           decidedAt: r.decidedAt,
@@ -160,6 +163,7 @@ export async function adminRoutes(app: FastifyInstance) {
     const [item] = await db.select({ submittedBy: reviewQueue.submittedBy }).from(reviewQueue).where(eq(reviewQueue.id, id));
     if (!item) throw Object.assign(new Error('Item not found'), { statusCode: 404 });
     if (!item.submittedBy) throw Object.assign(new Error('Nobody is attached to this item'), { statusCode: 409 });
+    if (item.submittedBy === req.user!.id) throw Object.assign(new Error("You can't block yourself"), { statusCode: 409 });
     const { removed } = await blockForSpam(item.submittedBy, { id: req.user!.id, role: 'admin' }, reason || 'An admin marked their requests as spam');
     return { ok: true, removed };
   });

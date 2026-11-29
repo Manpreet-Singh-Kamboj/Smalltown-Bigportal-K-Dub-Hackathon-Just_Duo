@@ -150,7 +150,7 @@ export const boardPosts = pgTable(
   'board_posts',
   {
     id: text('id').primaryKey(),
-    kind: text('kind').notNull(), // lost_found | road_closure | looking_for | help_offered | event | general
+    kind: text('kind').notNull(), // lost_found | road_closure | looking_for | help_offered | event | local_news | general
     status: text('status').notNull(), // pending | approved | rejected
     neighbourhood: text('neighbourhood'),
     authorId: uuid('author_id').references(() => users.id),

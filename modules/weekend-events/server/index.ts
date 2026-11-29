@@ -259,6 +259,15 @@ const plugin: FastifyPluginAsync = async (app) => {
       is_free: input.isFree, capacity: null, age_range: null, attendance_mode: 'in_person', online_url: null, recurrence: null,
       parent_event_id: null, rsvp_url: null, event_status: 'scheduled', previous_starts: [], moderation_status: 'pending', source: 'resident suggestion', created_by: req.user!.id,
     };
+    // An admin's event is published straight away: admins are the ones who approve events, so it skips the queue.
+    // It is still logged in the change history and can be rolled back.
+    if (req.user!.role === 'admin') {
+      await applyChange({
+        entityType: 'we_event', entityId: id, actor: { id: req.user!.id, role: 'admin' }, source: 'admin_post', reason: 'Added by an admin',
+        change: () => ({ ...event, moderation_status: 'approved', source: 'town admin' }) as unknown as Json,
+      });
+      return { ok: true, published: true, id };
+    }
     await db.insert(reviewQueue).values({
       itemType: 'event', entityType: 'we_event', entityId: id, submittedBy: req.user!.id,
       payload: { kind: 'event', details: `${input.title}, ${input.date} ${input.startTime}, ${input.locationText}. ${input.description}`, event, status: 'pending' },

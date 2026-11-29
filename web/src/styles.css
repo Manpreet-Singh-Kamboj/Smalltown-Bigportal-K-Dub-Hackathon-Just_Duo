@@ -475,7 +475,7 @@ table.data th { background: var(--tint); font-family: var(--sign); font-size: 1r
 .board-card h2 { margin: .3rem 0; font-size: 1.35rem; border: 0; padding: 0; }
 .board-meta { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; margin: 0; color: var(--muted); }
 .kind { font-family: var(--mono); font-size: .8rem; font-weight: 700; padding: .1rem .6rem; border-radius: 999px; background: var(--t-bg, #e3efe6); border: 1px solid var(--ink); color: var(--ink); }
-.kind-lost_found { --t-bg: #f7ecc9; } .kind-road_closure { --t-bg: #f6e1dc; } .kind-looking_for { --t-bg: #dfeaf0; } .kind-help_offered { --t-bg: #e3efe6; } .kind-event { --t-bg: #eadfe7; }
+.kind-lost_found { --t-bg: #f7ecc9; } .kind-road_closure { --t-bg: #f6e1dc; } .kind-looking_for { --t-bg: #dfeaf0; } .kind-help_offered { --t-bg: #e3efe6; } .kind-event { --t-bg: #eadfe7; } .kind-local_news { --t-bg: #e6e2f3; }
 .reply { border-left: 3px solid var(--line); padding-left: 1rem; }
 .reply .replies { margin-left: .5rem; }
 .reply-tools, .reactions { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin: .4rem 0; }
@@ -493,7 +493,7 @@ button.on { background: var(--accent); color: var(--ink); }
 
 /* Local news stage */
 .stage { margin-top: 1rem; }
-.stage-track { position: relative; height: 25rem; overflow: hidden; perspective: 1200px; }
+.stage-track { position: relative; height: 25rem; overflow: hidden; perspective: 1200px; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
 .stage-card {
   position: absolute; top: 1rem; left: 50%; width: min(24rem, 78vw); min-height: 21rem; box-sizing: border-box;
   background: var(--paper); border: var(--border); box-shadow: var(--press-lg); padding: 1.2rem 1.3rem;
@@ -723,3 +723,30 @@ body { padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-are
   65% { transform: translateX(0); opacity: 1; }
   100% { transform: translateX(0); opacity: 0; }
 }
+
+/* Privacy policy text (page and admin preview) and the admin editor */
+.policy-text h2 { margin-top: 1.6rem; }
+.policy-text ul { padding-left: 1.4rem; }
+.policy-text li + li { margin-top: .3rem; }
+.policy-tools { margin: .5rem 0; }
+.policy-panes { display: grid; gap: 1rem; margin-bottom: 1rem; }
+.policy-write textarea { width: 100%; box-sizing: border-box; font-family: var(--body); font-size: 1rem; line-height: 1.5; padding: .8rem; min-height: 22rem; }
+.policy-preview .card { max-height: 30rem; overflow: auto; }
+@media (min-width: 60rem) { .policy-panes { grid-template-columns: 1fr 1fr; align-items: start; } }
+
+/* Home hero quick links on phones: an even 2-column grid of equal tiles instead of a ragged stack.
+   If modules are switched off and the count is odd, the last tile spans the full width. */
+@media (max-width: 40rem) {
+  .hero-links { display: grid; grid-template-columns: 1fr 1fr; gap: .7rem; }
+  .hero-links .button { display: flex; align-items: center; justify-content: center; text-align: center; min-height: 64px; padding: .6rem .7rem; line-height: 1.2; white-space: normal; }
+  .hero-links .button:last-child:nth-child(odd) { grid-column: 1 / -1; }
+}
+
+/* Home "Open right now": categories with how many places in each are open (no single business picked out). */
+.open-cats { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); gap: .8rem; }
+.open-cats .cat-tile { height: 100%; min-height: 5.2rem; align-content: center; }
+@media (max-width: 40rem) { .open-cats { grid-template-columns: 1fr 1fr; } }
+
+/* Directory: "Shops and services" and "Makers and artists" side by side as two equal buttons, also on phones. */
+.view-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; max-width: 36rem; }
+.view-tabs button { display: flex; align-items: center; justify-content: center; text-align: center; min-height: 56px; padding: .5rem .6rem; line-height: 1.2; white-space: normal; margin: 0; }

@@ -11,6 +11,8 @@ export interface PostRecord {
   authorId: string | null;
   postingAs: { kind: 'business' | 'group'; id: string } | null;
   links: unknown[];
+  /** Local news only: an optional link to the full story elsewhere (http or https). */
+  storyUrl?: string | null;
   created: string;
   status: 'pending' | 'approved' | 'rejected';
   holdReason: string | null;
@@ -31,7 +33,8 @@ export interface ReplyRecord {
   removalReason: string | null;
 }
 
-export const POST_KINDS = ['lost_found', 'road_closure', 'looking_for', 'help_offered', 'event', 'general'] as const;
+// local_news posts also show in the home page's "Local news" once approved (an admin's own post needs no approval).
+export const POST_KINDS = ['lost_found', 'road_closure', 'looking_for', 'help_offered', 'event', 'local_news', 'general'] as const;
 
 /** Teaches the changelog how to load, save and soft-delete board posts and replies. */
 export function registerBoardEntities() {

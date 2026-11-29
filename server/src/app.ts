@@ -36,6 +36,8 @@ import { communityRoutes } from './core/routes/community';
 import { registerBusinessEntity } from './core/businesses/store';
 import { installRateLimit, installSpamGuard } from './core/abuse/guards';
 import { registerUserStatusEntity } from './core/abuse/block';
+import { registerPrivacyEntity } from './core/privacy/store';
+import { privacyRoutes } from './core/routes/privacy';
 import { captchaEnabled } from './platform/captcha/captcha';
 
 export async function buildApp() {
@@ -73,6 +75,7 @@ export async function buildApp() {
   registerBoardEntities();
   registerProfileEntity();
   registerUserStatusEntity();
+  registerPrivacyEntity();
   registerHomeLayoutEntity();
   registerThemeEntity();
   registerBoardQueueTypes();
@@ -85,6 +88,7 @@ export async function buildApp() {
   await app.register(mcpRoutes);
   await app.register(homeRoutes);
   await app.register(themeRoutes);
+  await app.register(privacyRoutes);
   await loadModules(app);
 
   // In production Fastify also serves the built React app, with server-side page metadata.

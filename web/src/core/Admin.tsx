@@ -4,6 +4,7 @@ import { api, ApiError, useSession, SignInLink, SkeletonLines } from '@web-platf
 import { prettyDateTime } from './components';
 import { HomeLayoutEditor } from './HomeLayoutEditor';
 import { ThemeEditor } from './ThemeEditor';
+import { PrivacyEditor } from './PrivacyEditor';
 
 interface QueueItem {
   id: string;
@@ -15,6 +16,7 @@ interface QueueItem {
   entityId: string;
   entityName: string | null;
   submittedBy: string;
+  canBlock: boolean;
   submittedAt: string;
   decidedBy: string | null;
   decidedAt: string | null;
@@ -53,11 +55,12 @@ const SOURCES: Record<string, string> = {
   import: 'Seed import',
   rollback: 'Rollback',
   auto_block: 'Blocked automatically for spam',
+  admin_post: 'Posted by an admin (no review needed)',
 };
 
 export function Admin() {
   const { user } = useSession();
-  const [tab, setTab] = useState<'queue' | 'history' | 'layout' | 'design' | 'blocked'>(() => { const t = new URLSearchParams(window.location.search).get('tab'); return t === 'layout' || t === 'history' || t === 'design' || t === 'blocked' ? t : 'queue'; });
+  const [tab, setTab] = useState<'queue' | 'history' | 'layout' | 'design' | 'blocked' | 'privacy'>(() => { const t = new URLSearchParams(window.location.search).get('tab'); return t === 'layout' || t === 'history' || t === 'design' || t === 'blocked' || t === 'privacy' ? t : 'queue'; });
 
   useEffect(() => {
     document.title = 'Admin | Fergie';
@@ -80,8 +83,9 @@ export function Admin() {
         <button role="tab" aria-selected={tab === 'layout'} className={tab === 'layout' ? '' : 'ghost'} onClick={() => setTab('layout')}>Home page layout</button>
         <button role="tab" aria-selected={tab === 'design'} className={tab === 'design' ? '' : 'ghost'} onClick={() => setTab('design')}>Site design</button>
         <button role="tab" aria-selected={tab === 'blocked'} className={tab === 'blocked' ? '' : 'ghost'} onClick={() => setTab('blocked')}>Blocked accounts</button>
+        <button role="tab" aria-selected={tab === 'privacy'} className={tab === 'privacy' ? '' : 'ghost'} onClick={() => setTab('privacy')}>Privacy policy</button>
       </div>
-      {tab === 'queue' ? <Queue /> : tab === 'history' ? <History /> : tab === 'design' ? <ThemeEditor /> : tab === 'blocked' ? <Blocked /> : <HomeLayoutEditor />}
+      {tab === 'queue' ? <Queue /> : tab === 'history' ? <History /> : tab === 'design' ? <ThemeEditor /> : tab === 'blocked' ? <Blocked /> : tab === 'privacy' ? <PrivacyEditor /> : <HomeLayoutEditor />}
     </main>
   );
 }
@@ -127,7 +131,7 @@ function Detail({ i, note, setNote, busy, decide, spam }: { i: QueueItem; note: 
             <div className="row">
               <button type="button" disabled={busy} onClick={() => decide('approve')}>Approve</button>
               <button type="button" className="ghost" disabled={busy} onClick={() => decide('reject')}>Reject</button>
-              <button type="button" className="danger" disabled={busy} onClick={spam}>Spam: remove and block</button>
+              {i.canBlock && <button type="button" className="danger" disabled={busy} onClick={spam}>Spam: remove and block</button>}
             </div>
           </div>
         ) : (

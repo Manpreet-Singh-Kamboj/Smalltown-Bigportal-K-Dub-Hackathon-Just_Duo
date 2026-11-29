@@ -94,7 +94,7 @@ We wrote no data records by hand. Businesses, people, posts, events, RSVPs and s
 ## Principles
 
 - **Groups, never named people.** Businesses and hosts only see counts, and a count under 5 is hidden. Traffic summaries use visitors who accepted the cookie banner, with no account or cookie id kept.
-- **A human checks before it goes public**, except a verified owner editing their own page. Replies are the exception: they show at once and are checked afterwards (three reports hide one), because a board where every reply waits doesn't feel like a conversation.
+- **A human checks before it goes public**, except a verified owner editing their own page, and an admin's own board posts and events, which go up straight away because admins are the ones who approve posts. Those are still in the change history and can be rolled back, and an admin can never be marked as spam or blocked. Replies are the exception: they show at once and are checked afterwards (three reports hide one), because a board where every reply waits doesn't feel like a conversation.
 - **Older readers first.** 18px text, 44px touch targets, visible focus, a mobile menu, and plain buttons next to anything that uses drag and drop.
 - **Public board.** Anyone can read approved posts. Signed-in residents also see a separate, clearly marked "not checked yet" list, because a lost pet or a road closure can matter before an admin gets to it. They can't reply or react to those, and signed-out visitors never see them. The cost is that a bad actor could sign up and try to post, which is why posts are held for review.
 
@@ -119,7 +119,7 @@ Risks we thought about:
 - Someone who sends 10 or more review requests in an hour is blocked automatically. An admin can also press "Spam: remove and block" on any queue item. Blocking takes all of that person's waiting requests out of the queue (each runs its normal "reject" step, so a pending claim goes back to unclaimed, and the item is kept with the note "Removed as spam") and refuses everything they send afterwards. They can still sign in and read. Block and unblock go through `applyChange()`, so they're in the change history and can be rolled back. Admin, Blocked accounts lists them, by name only, with an Unblock button.
 - Each IP address gets a request limit, kept in memory (`server/src/core/abuse/guards.ts`, no new package): 600 API calls and 120 writes a minute, 60 sign-ins per 10 minutes, and 20 sign-ups an hour. The limits are generous because a library or an event shares one address. This stops one machine from flooding the site. It does **not** stop a real DDoS, which has to be absorbed before traffic reaches the app (for example Cloudflare in front of the Render service). We haven't set that up. The limits reset when the server restarts, and they only work with one server.
 - Sign-up has a "verify you are human" check (Cloudflare Turnstile, free, usually with no puzzle). It's off when the keys aren't set, and the server logs a warning in production.
-- Sign-up asks people to accept the privacy policy, and we store when they did. The policy itself is still to be written: `/privacy` is a placeholder that describes how the site already works.
+- Sign-up asks people to accept the privacy policy, and we store when they did. An admin writes the policy in Admin, Privacy policy, using a plain text box with Heading, Bullet point and Bold buttons and a live preview. No HTML is allowed, so nothing unsafe can be put on the page. Every edit is in the change history and can be rolled back. Until an admin saves one, `/privacy` shows a short placeholder that describes how the site already works.
 
 **Removable modules.** Each module is a folder with its own routes, pages, tables and migrations, switched on by `ENABLED_MODULES`. Core never imports a module, and a test checks that. The events hub shows Community Connections sessions through a shared feed, so neither module imports the other. Modules add to core pages only through named slots, and the slot is empty when the module is off.
 
@@ -133,6 +133,8 @@ Risks we thought about:
 - Owners can ask for a take-down, or give up a page, which returns it to unclaimed.
 - Events, experiences, offers and check-ins are stored as one JSON record each, so each is logged and can be rolled back. RSVPs, reactions and introduction requests aren't logged that way, because they're one person's actions and not published content.
 - The traffic summary week ends at that business's newest recorded visit, so the seeded data (which ends 20 Nov 2026) still shows a full week.
+- The community board has a **Local news** category. Approved local news posts appear in the home page's "Local news" cards next to the newspaper headlines, newest first. A news post can carry an optional link to the full story (web links only, checked on the server, and shown to the reviewer). With a link, the card says "Read full story" and opens that site. Without one, it says "Read the post" and opens the board post. A resident's news waits for review like any post, and an admin's goes up straight away. "From the town office" still comes only from the town's `notices.json` file.
+- The home page's "Open right now" lists categories with how many places in each are open, alphabetically, and not individual businesses, so no business is shown ahead of another. In Shops and services, the number on each category follows the search and the "open now" box, so it always matches what you'd see.
 - "Open now" is worked out on the server in the town's time zone, including hours past midnight, holidays and seasonal closures.
 - The admin reminder to owners is written to a log and never sent. The only real email is the password-reset mail, which Supabase Auth sends itself.
 - A bug our tests caught: an empty `ENABLED_MODULES=` used to load every module. It now loads none.
@@ -167,7 +169,7 @@ Risks we thought about:
 - The demo-login cookie is marked secure in production. When we ran the built app over plain http locally, the admin session didn't survive a reload. Please check the demo logins on the live URL.
 - Not validated: Google's Rich Results Test and the Schema.org validator, since they need a public URL.
 - Stretch modules (The new neighbour, Word of mouth) are not built.
-- The privacy policy text (the page is a placeholder).
+- The privacy policy text itself. Admins can now edit it, but nobody has written the real policy yet.
 - Protection against a large DDoS (see "Abuse and spam"). The automatic spam block and the claim limits were checked by reading the code and by type and unit tests, not by sending real spam through the live database.
 
 ## Bounties
