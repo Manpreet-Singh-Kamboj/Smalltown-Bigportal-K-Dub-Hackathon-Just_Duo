@@ -45,7 +45,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
 
 /// Fergie's main screen: Capacitor's web view, plus the iOS "swipe from the left edge to go back"
 /// gesture (and swipe from the right edge to go forward). It follows the site's own page history,
-/// so it works with every in-app link. Main.storyboard points at this class.
+/// so it works with every in-app link. SceneDelegate.swift creates this screen (and Main.storyboard names it too).
 class FergieViewController: CAPBridgeViewController {
     override func capacitorDidLoad() {
         super.capacitorDidLoad()
