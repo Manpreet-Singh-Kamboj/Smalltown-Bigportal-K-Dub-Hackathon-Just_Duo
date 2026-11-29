@@ -62,4 +62,11 @@ describe('architecture', () => {
     }
     expect(bad).toEqual([]);
   });
+
+  it('the iOS / Android shell (Capacitor) is used only in web/src/platform/native.ts', () => {
+    const bad = [...webSrc, ...moduleFiles].filter(
+      (f) => rel(f) !== 'web/src/platform/native.ts' && imports(f).some((i) => i.startsWith('@capacitor/')),
+    );
+    expect(bad.map(rel)).toEqual([]);
+  });
 });

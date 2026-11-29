@@ -13,6 +13,7 @@ import '@fontsource/overpass-mono/700.css';
 import '@fontsource/jetbrains-mono/400.css';
 import '@fontsource/jetbrains-mono/700.css';
 import './styles.css';
+import { startNativeApp } from './platform/native';
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
@@ -27,6 +28,9 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
     </BrowserRouter>
   </React.StrictMode>,
 );
+
+// Inside the iOS / Android app: back button and status bar. Does nothing on the website.
+startNativeApp();
 
 // Offline support only in the built site, never in dev (it would serve stale files while coding).
 if ('serviceWorker' in navigator && import.meta.env.PROD) {

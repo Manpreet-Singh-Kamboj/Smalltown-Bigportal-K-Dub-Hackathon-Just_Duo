@@ -44,7 +44,17 @@ npm run db:seed-modules     # events, RSVPs and Community Connections data
 npm run dev                 # web on :5173, API on :3000
 ```
 
-To run it as one service: `npm run build && npm start`. `npm test` runs 80 tests. `python3 data/check_data.py` should print 0 flags.
+To run it as one service: `npm run build && npm start`. `npm test` runs 84 tests. `python3 data/check_data.py` should print 0 flags.
+
+**Phone apps (branch `capacitor-app`).** They open whichever site you point them at:
+
+```bash
+npm run app:sync       # uses CAP_SERVER_URL from .env; builds, then copies into web/ios and web/android
+npm run app:ios        # opens Xcode: pick a simulator or your iPhone and press Run
+npm run app:android    # opens Android Studio (needs the Android SDK)
+```
+
+For a quick try in the iOS simulator against `npm run dev`, use `CAP_SERVER_URL=http://localhost:5173`. A real phone needs the https live site, because iOS blocks plain http to other machines.
 
 `ENABLED_MODULES` in `.env` switches modules on: `*` for all, a comma list, or empty for none. For deploying there is a `Dockerfile` and a `render.yaml`. Set the secrets in the host's dashboard, and set `PUBLIC_BASE_URL` to the live address, because QR codes, the sitemap and the structured data use it.
 
@@ -135,7 +145,8 @@ Risks we thought about:
 - **Home page layout.** An admin can drag home page sections into a new order or hide them (Admin, Home page layout). Module sections move together as one block.
 - **Site design.** Admin, Site design. Four presets (Retro is the default and is today's look), colour tweaks, a look per module, and a custom theme form. Saved through `applyChange()`, so it can be rolled back. Per-module looks cover a module's own pages and what it adds to core pages. The header, footer and home page always use the site look.
 - **Forgot password.** Supabase Auth sends the link. The reply on screen is the same whether or not the email has an account, and requests are limited per address and per visitor each hour. The demo accounts can't be reset. The reset link carries a short-lived Supabase token, and the new-password page uses it as proof. That is not a separate single-purpose token.
-- **Installable app (PWA).** On a phone or computer, Fergie can be added to the home screen and opens in its own window, with no app store. Android and desktop Chrome or Edge get an "Add Fergie to your home screen" button in the footer. On iPhone and iPad the footer explains Safari's Share, then Add to Home Screen. It's the same site and the same server, so nothing is built twice. The icons (a blocky "F" on Fergie green) are drawn by `scripts/make-icons.mjs` with plain rectangles: no AI, and no outside artwork. It works only in the built site, because the service worker is off in development. App-store versions (for example by wrapping the site with Capacitor) are a possible next step and aren't built.
+- **Installable app (PWA).** On a phone or computer, Fergie can be added to the home screen and opens in its own window, with no app store. Android and desktop Chrome or Edge get an "Add Fergie to your home screen" button in the footer. On iPhone and iPad the footer explains Safari's Share, then Add to Home Screen. It's the same site and the same server, so nothing is built twice. The icons (a blocky "F" on Fergie green) are drawn by `scripts/make-icons.mjs` with plain rectangles: no AI, and no outside artwork. It works only in the built site, because the service worker is off in development. 
+- **iOS and Android apps (Capacitor, branch `capacitor-app`).** `web/ios` and `web/android` are native shells that open the same live Fergie site, so the login cookie, server-rendered pages and API work unchanged and nothing is built twice. If the phone can't reach the site, a bundled offline page with a "Try again" button shows. The only app-specific code is `web/src/platform/native.ts` (Android back button, status bar), and a test checks Capacitor isn't imported anywhere else. Icons and splash screens come from the same `scripts/make-icons.mjs`. Packages added: `@capacitor/core`, `@capacitor/cli`, `@capacitor/ios`, `@capacitor/android`, `@capacitor/app` (back button) and `@capacitor/status-bar`. What we checked: the iOS app compiles for the simulator. What we didn't: we haven't run it on a simulator or phone (no simulator runtime installed), haven't compiled Android (no Android SDK on our machine), and haven't submitted to either store. Apple often rejects apps that only show a website (guideline 4.2), so a store version would likely need a native feature such as event reminders.
 - **Images.** Verified owners and admins can upload a logo and up to 12 photos (JPEG, PNG or WebP, up to 5 MB, checked on the server) and drag them into order. Uploads from anyone else wait in the queue.
 
 ## What's not done

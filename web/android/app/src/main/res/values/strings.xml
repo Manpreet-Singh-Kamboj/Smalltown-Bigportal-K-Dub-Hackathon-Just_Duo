@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Fergie</string>
+    <string name="title_activity_main">Fergie</string>
+    <string name="package_name">town.fergie.portal</string>
+    <string name="custom_url_scheme">town.fergie.portal</string>
+</resources>

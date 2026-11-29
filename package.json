@@ -18,7 +18,10 @@
     "typecheck": "npm run typecheck -w server && npm run typecheck -w web",
     "db:reindex": "npm run -w server reindex",
     "storage:setup": "npm run -w server storage-setup",
-    "db:seed-modules": "npm run -w server db:seed-modules"
+    "db:seed-modules": "npm run -w server db:seed-modules",
+    "app:sync": "npm run app:sync -w web",
+    "app:ios": "npm run app:ios -w web",
+    "app:android": "npm run app:android -w web"
   },
   "devDependencies": {
     "concurrently": "^9.0.0"

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { isNativeApp } from '@web-platform';
 
 /**
  * "Install the app" help in the footer. Fergie is a PWA: the same site, saved to the home screen,
@@ -38,7 +39,7 @@ export function InstallApp() {
     return () => { waiting.delete(f); };
   }, []);
 
-  if (installed()) return null;
+  if (installed() || isNativeApp()) return null;
 
   if (saved) {
     const ask = async () => {
